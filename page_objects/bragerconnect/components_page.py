@@ -160,6 +160,10 @@ class ValvePage(ComponentsPage):
         return float(value)
 
     def get_valve_setting(self) -> int:
+        operating_mode = self.get_valve_operating_mode()
+        if operating_mode == "Wyłączony":
+            return 0
+
         value = utils.get_raw_temperature(self.sh.get_text(self.valve_setting_container))
         return int(value)
 
