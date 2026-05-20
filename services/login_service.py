@@ -25,7 +25,7 @@ class LoginService:
 
     def brager_login(self):
         utils.run_method_with_retry(self._login_page.wait_for_login_page, on_retry=self._sh.refresh_page)
-        current_browser_storage = self.data_service.get_browser_storage()
+        current_browser_storage = dict(self.data_service.get_browser_storage())
         if current_browser_storage:
             self._common_page.set_browser_storage_data(current_browser_storage)
             self._sh.refresh_page()
