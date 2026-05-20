@@ -46,7 +46,7 @@ class BragerService:
             client.driver.set_page_load_timeout(30)
             try:
                 try:
-                    client.open(self.page_url)
+                    utils.run_method_with_retry(client.open, self.page_url, on_retry=client.refresh)
                 except Exception as e:
                     logger.error(f"Could not open page {self.page_url}! Exception: %s", e)
                     raise
