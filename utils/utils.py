@@ -1,12 +1,18 @@
+import platform
 import time
 from typing import Callable
-from selenium.common import ElementClickInterceptedException, StaleElementReferenceException, TimeoutException
+
+from selenium.common import ElementClickInterceptedException, InvalidSessionIdException, SessionNotCreatedException, \
+    StaleElementReferenceException, TimeoutException
+
 from .logger import logger
 
 RETRYABLE_EXCEPTIONS = (
     TimeoutException,
     StaleElementReferenceException,
     ElementClickInterceptedException,
+    InvalidSessionIdException,
+    SessionNotCreatedException
 )
 
 
@@ -31,3 +37,23 @@ def run_method_with_retry(function: Callable, *args, on_retry: Callable | None =
 
     logger.error(f"Method {function.__qualname__} failed after {attempts} attempts!")
     raise last_exception
+
+
+def get_os_type() -> str:
+    """
+    Returns the current operating system type.
+
+    :return:
+        - "windows" for Windows
+        - "linux" for Linux
+        - "unknown" for any other OS
+    """
+    system = platform.system().lower()
+
+    if system == "windows":
+        return "windows"
+
+    if system == "linux":
+        return "linux"
+
+    return "unknown"
