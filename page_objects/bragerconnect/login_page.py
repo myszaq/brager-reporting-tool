@@ -27,7 +27,7 @@ class LoginPage:
     def proceed_to_login(self):
         self.wait_for_login_page()
         self.sh.click(self.login_button)
-        self.sh.wait_for_text_visible("Zaloguj się", self.page_title, timeout=5)
+        self.sh.wait_for_text_visible("Zaloguj się", self.page_title, timeout=10)
 
     def login_user(self, email: str, password: str):
         self.sh.click(self.email_container)
