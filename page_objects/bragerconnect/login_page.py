@@ -6,15 +6,15 @@ from utils.selenium_helpers import SeleniumHelpers
 class LoginPage:
     brager_logo: str = "div.tw-relative svg"
     page_title: str = "h1.pageTitle"
-    email_container: str = "//input[@id='input-v-3']/.."
-    email_field: str = "#input-v-3"
-    password_container: str = "//input[@id='input-v-5']/.."
-    password_field: str = "#input-v-5"
+    email_container: str = "//input[@id='input-v-4']/.."
+    email_field: str = "#input-v-4"
+    password_container: str = "//input[@id='input-v-7']/.."
+    password_field: str = "#input-v-7"
     login_button: str = "//button[contains(., 'Zaloguj')]"
     next_button: str = "//button[contains(., 'Dalej')]"
     choose_object_dropdown: str = "//label[text()='Wybierz obiekt']/.."
     choose_object_dropdown2: str = "//label[text()='Wybierz obiekt']/../div[@class='v-field__input']"
-    choose_object_option: str = "//div[contains(@class, 'v-list-item-title') and contains(text(), '{0}')]"
+    choose_object_option: str = "//div[contains(@class, 'v-list-item-title') and contains(., '{0}')]"
 
     def __init__(self, driver: WebDriver):
         self.driver = driver
