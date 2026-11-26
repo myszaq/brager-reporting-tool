@@ -1,0 +1,36 @@
+import base64
+
+import secrets
+from services.brager_api_client import BragerApiClient
+from datetime import datetime
+
+
+class TestBragerApi:
+
+    def test_fetch_parameters(self):
+        email = base64.b64decode(secrets.brager_email).decode("utf-8")
+        password = base64.b64decode(secrets.brager_password).decode("utf-8")
+
+        with BragerApiClient() as client:
+            auth_data = client.login(email, password)
+            assert auth_data.get("accessToken")
+
+            parameters = client.fetch_parameters()
+
+            assert "P4" in parameters
+            assert "P5" in parameters
+            assert "P6" in parameters
+
+            print("Boiler temperature:", parameters["P4"]["v0"]["value"])
+            print("DHW temperature:", parameters["P4"]["v2"]["value"])
+            print("Fuel level:", parameters["P4"]["v8"]["value"])
+
+            boiler_temperature = parameters["P4"]["v0"]
+            updated_at = datetime.fromtimestamp(boiler_temperature["updatedAt"])
+
+            print(f"Boiler temperature: {boiler_temperature['value']}°C")
+            print(f"Last parameter update: {updated_at:%Y-%m-%d %H:%M:%S}")
+            print(f"Current local time: {datetime.now():%Y-%m-%d %H:%M:%S}")
+
+            data_age = (datetime.now() - updated_at).total_seconds()
+            print(f"Parameter data age: {data_age:.1f} seconds")
