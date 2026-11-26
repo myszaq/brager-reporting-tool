@@ -5,6 +5,15 @@ Browser:
   driver_path: "C:\\{path_to_chromedriver}\\chromedriver.exe"
   binary_path: "C:\\Program Files\\Mozilla Firefox\\firefox.exe"
 
+BragerApi:
+  base_url: "https://io.brager.pl/v1"
+  endpoints:
+    login: "/auth/user"
+    parameters: "/modules/parameters"
+  module_id: "ALTRBNVQZ5"
+  connect_timeout: 5
+  read_timeout: 10
+
 Brager:
   brager_url: "https://one.brager.pl/"
   user_object: "Dom"
