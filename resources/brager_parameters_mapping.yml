@@ -57,11 +57,19 @@ valve:
     unit_code: 1
     min: 20
     max: 75
-    # Preserve Selenium behavior: return 0 in disabled/weather modes,
-    # before validating the inactive setpoint.
     decoder: valve_setting
     inputs:
-      operating_mode: {group: P6, parameter: v52, unit_code: 13}
+      operating_mode:
+        group: P6
+        parameter: v52
+        unit_code: 13
+      calculated_setting:
+        group: P6
+        parameter: v130
+        unit_code: 1
+        validate_api_range: false
+        min: 20
+        max: 75
   valve_pump_status:
     group: P5
     parameter: s21
