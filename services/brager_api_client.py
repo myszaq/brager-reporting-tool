@@ -1,4 +1,3 @@
-
 import requests
 from requests import Response, Session
 
@@ -38,7 +37,6 @@ class BragerApiClient:
 
         auth_data = response.json()
         self.set_access_token(auth_data["accessToken"])
-
         logger.info("Successfully authenticated to BragerOne API.")
 
         return auth_data
@@ -56,7 +54,6 @@ class BragerApiClient:
         )
 
         parameters = response.json()[self._module_id]
-
         logger.info("Device parameters have been retrieved successfully.")
 
         return parameters
