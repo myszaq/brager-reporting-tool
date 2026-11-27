@@ -84,10 +84,8 @@ class BragerApiClient:
             raise
 
         except requests.exceptions.HTTPError as e:
-            logger.error(
-                f"Request to {url} failed with HTTP status "
-                f"{e.response.status_code}."
-            )
+            status_code = e.response.status_code if e.response is not None else "unknown"
+            logger.error(f"Request to {url} failed with HTTP status {status_code}.")
             raise
 
         except requests.exceptions.RequestException:
