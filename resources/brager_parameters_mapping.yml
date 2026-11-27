@@ -28,6 +28,7 @@ boiler:
     inputs:
       controller_flags: {group: P5, parameter: s4}
       burner_flags: {group: P5, parameter: s40}
+      general_status: {group: P5, parameter: s0}
       combustion_mode: {group: P6, parameter: v13}
   boiler_pump_status:
     group: P5
@@ -80,6 +81,7 @@ valve:
     parameter: v52
     type: str
     unit_code: 13
+    decoder: valve_operating_mode
 
 dhw:
   dhw_temperature:
@@ -106,6 +108,7 @@ dhw:
     parameter: v46
     type: str
     unit_code: 12
+    decoder: dhw_operating_mode
 
 flow_return:
   return_temperature:
