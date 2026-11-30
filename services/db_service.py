@@ -84,7 +84,7 @@ class DBService:
             self._cursor = self.conn.cursor()
         except mariadb.Error as e:
             logger.error("Could not connect to database! Exception: %s", e, exc_info=True)
-            raise e
+            raise
 
     def _save_main_measurement(self) -> int:
         self.cursor.execute("INSERT INTO measurements () VALUES ()")
