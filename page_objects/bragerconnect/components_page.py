@@ -113,6 +113,7 @@ class BurnerPage(ComponentsPage):
     burner_link_section: str = "//div[@class='iNavigationRecord']/div[contains(text(),'Palnik')]"
     burner_select_button: str = "//div[@class='v-list-item-title'][text()='Stan palnika']/../.."
     burned_fuel_in_24h_container: str = "//p[text()='Spalone paliwo przez 24h']/../following-sibling::div//p"
+    ignition_count_container: str = "//p[text()='Ilość rozpaleń']/../following-sibling::div//p"
 
     def __init__(self, driver: WebDriver):
         super().__init__(driver)
@@ -132,6 +133,9 @@ class BurnerPage(ComponentsPage):
         value = value.replace("kg", "")
         return float(value)
 
+    def get_ignition_count(self) -> int:
+        value = self.sh.get_text(self.ignition_count_container)
+        return int(value)
 
 class ValvePage(ComponentsPage):
     component_name: str = "Zawór mieszający 1"
