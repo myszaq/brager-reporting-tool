@@ -119,7 +119,7 @@ class BrowserClient:
         time.sleep(2)
         self.driver = None
 
-    def __init__(self, browser: str = None, headless: bool = True, driver_path: str = None, binary_path: str = None, ):
+    def __init__(self, browser: str | None = None, headless: bool = True, driver_path: str | None = None, binary_path: str | None = None):
         self._browser_name = browser or ConfigProvider.get_browser_config_option("browser_name")
         self._headless = headless
         self._driver_path = driver_path or ConfigProvider.get_browser_config_option("driver_path")

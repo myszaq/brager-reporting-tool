@@ -8,7 +8,7 @@ from utils.config_provider import PROJECT_ROOT_DIR
 
 class AppDataService:
     json_file_path = os.path.join(PROJECT_ROOT_DIR, "data", "persistence.json")
-    data_dict: dict = None
+    data_dict: dict
 
     def __init__(self):
         if self._data_file_exists():
@@ -68,6 +68,7 @@ class AppDataService:
     def get_last_mail_date(self, error_type: ErrorType) -> str | None:
         if "last_mail_date" in AppDataService.data_dict:
             return AppDataService.data_dict["last_mail_date"][error_type.value]
+        return None
 
     def set_last_mail_date(self, last_mail_date: str, error_type: ErrorType):
         AppDataService.data_dict["last_mail_date"][error_type.value] = last_mail_date
