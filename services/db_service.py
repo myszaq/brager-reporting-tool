@@ -1,4 +1,5 @@
 import base64
+import os
 from datetime import datetime
 
 import mariadb
@@ -26,7 +27,7 @@ class DBService:
     db_user = base64.b64decode(secrets.db_user).decode("utf-8")
     db_password = base64.b64decode(secrets.db_password).decode("utf-8")
 
-    def save_device_data(self, device_data: DeviceData, previous_fuel_level: int = None):
+    def save_device_data(self, device_data: DeviceData, previous_fuel_level: int | None = None):
         try:
             self._connect_to_database()
             measurement_id = self._save_main_measurement()
@@ -62,7 +63,8 @@ class DBService:
                 database=self.db_name,
                 user=self.db_user,
                 password=self.db_password,
-                autocommit=False
+                autocommit=False,
+                plugin_dir=os.getenv("MARIADB_PLUGIN_DIR")
             )
             self.cursor = self.conn.cursor()
         except mariadb.Error as e:
@@ -139,14 +141,15 @@ class DBService:
     def _save_burner_data(self, measurement_id: int, burner_data: BurnerData):
         sql = """
             INSERT INTO burner_params
-            (measurement_id, burner_power, flame_brightness, blower_efficiency)
-            VALUES (?, ?, ?, ?)
+            (measurement_id, burner_power, flame_brightness, blower_efficiency, ignition_count)
+            VALUES (?, ?, ?, ?, ?)
         """
         values = (
             measurement_id,
             burner_data.burner_power,
             burner_data.flame_brightness,
-            burner_data.blower_efficiency
+            burner_data.blower_efficiency,
+            burner_data.ignition_count
         )
 
         self.cursor.execute(sql, values)
