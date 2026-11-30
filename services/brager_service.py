@@ -1,6 +1,3 @@
-import base64
-
-import secrets
 from model.boiler_data import BoilerData
 from model.burner_data import BurnerData
 from model.device_data import DeviceData
@@ -21,13 +18,8 @@ from utils.selenium_helpers import SeleniumHelpers
 
 class BragerService:
     page_url = ConfigProvider.get_brager_config_option("brager_url")
-    object_name = ConfigProvider.get_brager_config_option("user_object")
     module_name = ConfigProvider.get_brager_config_option("module_name")
-    email = base64.b64decode(secrets.brager_email).decode("utf-8")
-    password = base64.b64decode(secrets.brager_password).decode("utf-8")
-    fuel_level = None
-    boiler_status = None
-    boiler_temperature = None
+    temp_data = dict()
 
     def __init__(self):
         self.sh = None
@@ -69,6 +61,7 @@ class BragerService:
                 valve_data = self._get_valve_data()
                 dhw_data = self._get_dhw_data()
                 fuel_data = self._get_remaining_fuel_data(fuel_data)
+                burner_data = self._get_remaining_burner_data(burner_data)
 
                 # do not break collecting data if there was an error during log out
                 try:
@@ -148,7 +141,16 @@ class BragerService:
 
         burner_page = BurnerPage(self._driver)
         fuel_in_24h = burner_page.get_burned_fuel_in_24h()
+        self.temp_data["ignition_count"] = burner_page.get_ignition_count()
 
         fuel_data.burned_fuel_amount = fuel_amount
         fuel_data.burned_fuel_in_24h = fuel_in_24h
         return fuel_data
+
+    def _get_remaining_burner_data(self, burner_data: BurnerData) -> BurnerData:
+        ignition_count = self.temp_data.get("ignition_count")
+        if ignition_count is None:
+            raise ValueError("The parameter ignition_count was not retrieved correctly.")
+
+        burner_data.ignition_count = ignition_count
+        return burner_data
