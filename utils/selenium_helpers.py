@@ -1,7 +1,10 @@
 import time
+from typing import NoReturn
 
 from selenium.common import NoSuchElementException, StaleElementReferenceException, TimeoutException
 from selenium.webdriver.common.by import By
+from selenium.webdriver.remote.webdriver import WebDriver
+from selenium.webdriver.remote.webelement import WebElement
 from selenium.webdriver.support import expected_conditions as ec
 from selenium.webdriver.support.ui import WebDriverWait
 
@@ -12,7 +15,7 @@ class SeleniumHelpers:
     Enhanced to give more informative exceptions when elements are not found or not visible.
     """
 
-    def __init__(self, driver, timeout=10):
+    def __init__(self, driver: WebDriver, timeout=10):
         """
         Initialize SeleniumHelpers with a WebDriver instance and default timeout.
 
@@ -22,7 +25,7 @@ class SeleniumHelpers:
         self.driver = driver
         self.timeout = timeout
 
-    def wait_for_element_visible(self, selector: str, by=None, timeout=None):
+    def wait_for_element_visible(self, selector: str, by=None, timeout=None) -> WebElement:
         """
         Wait until the element is visible on the page.
 
@@ -88,7 +91,7 @@ class SeleniumHelpers:
         except TimeoutException:
             self._raise_timeout_with_info(selector, actual_timeout, "Element still present in DOM.")
 
-    def wait_for_text_visible(self, text: str, selector: str = None, by=None, timeout=None):
+    def wait_for_text_visible(self, text: str, selector: str | None = None, by=None, timeout=None):
         """
         Wait until the given text is visible on the page.
 
@@ -265,7 +268,7 @@ class SeleniumHelpers:
         except (NoSuchElementException, StaleElementReferenceException):
             return False
 
-    def assert_text_visible(self, text: str, selector: str = None, by=None, timeout=None):
+    def assert_text_visible(self, text: str, selector: str | None = None, by=None, timeout=None):
         """
         Assert that the given text is visible.
 
@@ -302,7 +305,7 @@ class SeleniumHelpers:
         """
         return self.driver.save_screenshot(file_path)
 
-    def _raise_timeout_with_info(self, selector, timeout, extra=""):
+    def _raise_timeout_with_info(self, selector, timeout, extra="") -> NoReturn:
         raise TimeoutException(f"Timeout waiting for element: '{selector}' after {timeout}s. {extra}")
 
     def _detect_selector_type(self, selector: str):

@@ -7,4 +7,4 @@ class BoilerData:
     boiler_setting: int
     boiler_status: str
     boiler_pump_status: str
-    outdoor_temperature: float = None
+    outdoor_temperature: float | None = None
