@@ -18,14 +18,27 @@ from utils.logger import logger
 
 
 class DBService:
-    conn: Connection = None
-    cursor: Cursor = None
-
     db_name = ConfigProvider.get_database_config_option("db_name")
     db_host = ConfigProvider.get_database_config_option("db_host")
     db_port = ConfigProvider.get_database_config_option("db_port")
     db_user = base64.b64decode(secrets.db_user).decode("utf-8")
     db_password = base64.b64decode(secrets.db_password).decode("utf-8")
+
+    @property
+    def conn(self) -> Connection:
+        if self._conn is None:
+            raise RuntimeError("Database connection has not been initialized.")
+        return self._conn
+
+    @property
+    def cursor(self) -> Cursor:
+        if self._cursor is None:
+            raise RuntimeError("Database cursor has not been initialized.")
+        return self._cursor
+
+    def __init__(self):
+        self._conn: Connection | None = None
+        self._cursor: Cursor | None = None
 
     def save_device_data(self, device_data: DeviceData, previous_fuel_level: int | None = None):
         try:
@@ -45,19 +58,21 @@ class DBService:
             logger.info("Device data has been successfully stored in the database. Measurement id: %d", measurement_id)
         except mariadb.Error as e:
             logger.error("Could not save device data into database! Exception: %s", e, exc_info=True)
-            if self.conn:
-                self.conn.rollback()
+            if self._conn is not None:
+                self._conn.rollback()
             raise
 
         finally:
-            if self.cursor:
-                self.cursor.close()
-            if self.conn:
-                self.conn.close()
+            if self._cursor is not None:
+                self._cursor.close()
+                self._cursor = None
+            if self._conn is not None:
+                self._conn.close()
+                self._conn = None
 
     def _connect_to_database(self):
         try:
-            self.conn = mariadb.connect(
+            self._conn = mariadb.connect(
                 host=self.db_host,
                 port=self.db_port,
                 database=self.db_name,
@@ -66,7 +81,7 @@ class DBService:
                 autocommit=False,
                 plugin_dir=os.getenv("MARIADB_PLUGIN_DIR")
             )
-            self.cursor = self.conn.cursor()
+            self._cursor = self.conn.cursor()
         except mariadb.Error as e:
             logger.error("Could not connect to database! Exception: %s", e, exc_info=True)
             raise e
