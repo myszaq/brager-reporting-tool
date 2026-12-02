@@ -157,11 +157,11 @@ class BragerService:
         if fuel_level is None:
             raise ValueError("The parameter fuel_level was not retrieved correctly.")
 
-        burned_fuel_amount = self.temp_data.get("burned_fuel_amount")
+        burned_fuel_amount: int | None = self.temp_data.get("burned_fuel_amount")
         if burned_fuel_amount is None:
             raise ValueError("The parameter burned_fuel_amount was not retrieved correctly.")
 
-        burned_fuel_in_24h = self.temp_data.get("burned_fuel_in_24h")
+        burned_fuel_in_24h: float | None = self.temp_data.get("burned_fuel_in_24h")
         if burned_fuel_in_24h is None:
             raise ValueError("The parameter burned_fuel_in_24h was not retrieved correctly.")
 
