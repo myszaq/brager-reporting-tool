@@ -19,9 +19,6 @@ class DashboardPage:
     boiler_pump_status_container: str = "//p[text()='Status pompy']/../following-sibling::div//p"
     return_temperature_container: str = "//p[text()='Temperatura powrotu']/../following-sibling::div//p"
     return_pump_status_container: str = "//span[text()='Powrót']/../following-sibling::div/span"
-    burner_power_container: str = "//p[text()='Moc palnika']/../following-sibling::div//p"
-    flame_brightness_container: str = "//p[text()='Jasność płomienia']/../following-sibling::div//p"
-    blower_efficiency_container: str = "//p[text()='Wydajność dmuchawy']/../following-sibling::div//p"
 
     def __init__(self, driver: WebDriver):
         self.driver = driver
@@ -67,18 +64,3 @@ class DashboardPage:
 
     def get_return_pump_status(self) -> str:
         return self.sh.get_text(self.return_pump_status_container)
-
-    def get_burner_power(self) -> float:
-        burner_power = self.sh.get_text(self.burner_power_container)
-        burner_power = burner_power.replace("kW", "")
-        return float(burner_power)
-
-    def get_flame_brightness(self) -> int:
-        flame_brightness = self.sh.get_text(self.flame_brightness_container)
-        flame_brightness = flame_brightness.replace("%", "")
-        return int(flame_brightness)
-
-    def get_blower_efficiency(self) -> int:
-        blower_efficiency = self.sh.get_text(self.blower_efficiency_container)
-        blower_efficiency = blower_efficiency.replace("%", "")
-        return int(blower_efficiency)
