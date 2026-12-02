@@ -30,9 +30,9 @@ CREATE TABLE `burner_params` (
 	`blower_efficiency` TINYINT(3) UNSIGNED NOT NULL COMMENT 'Current blower efficiency expressed in percent (0-100)',
 	`blower_max_efficiency` TINYINT(3) UNSIGNED NULL DEFAULT NULL COMMENT 'Setting of maximum power for blower efficiency expressed in percent (22-60)',
 	`blower_status` VARCHAR(50) NULL DEFAULT NULL COMMENT 'Status of the blower (Włączone or Wyłączone)' COLLATE 'utf8mb4_uca1400_ai_ci',
-	`ignition_count` MEDIUMINT(9) NULL DEFAULT NULL COMMENT 'Total number of all burner ignitions from the beginning',
+	`ignition_count` MEDIUMINT(9) UNSIGNED NULL DEFAULT NULL COMMENT 'Total number of all burner ignitions from the beginning',
 	`max_burner_power` DECIMAL(5,2) NULL DEFAULT NULL COMMENT 'Setting of maximum burner power expressed in kW (21-30)',
-	`feeder_temperature` DECIMAL(5,2) NULL DEFAULT NULL COMMENT 'Current temperate of the feeder expressed in Celsius degrees (0-80)',
+	`feeder_temperature` DECIMAL(5,2) NULL DEFAULT NULL COMMENT 'Current temperature of the feeder expressed in Celsius degrees (0-80)',
 	`feeder_operating_time` INT(11) UNSIGNED NULL DEFAULT NULL COMMENT 'Total feeder operating time expressed in minutes',
 	PRIMARY KEY (`measurement_id`) USING BTREE,
 	CONSTRAINT `FK_burner_params` FOREIGN KEY (`measurement_id`) REFERENCES `measurements` (`id`) ON UPDATE NO ACTION ON DELETE CASCADE
@@ -57,7 +57,7 @@ ENGINE=InnoDB;
 CREATE TABLE `fuel_params` (
 	`measurement_id` INT(11) NOT NULL DEFAULT '0' COMMENT 'Foreign key of related measurement id',
 	`fuel_level` TINYINT(3) UNSIGNED NOT NULL COMMENT 'Current fuel level expressed in percent (0-100)',
-	`burned_fuel_amount` MEDIUMINT(8) UNSIGNED NOT NULL COMMENT 'Total amount of burned fuedl from the beginning expressed in kg',
+	`burned_fuel_amount` MEDIUMINT(8) UNSIGNED NOT NULL COMMENT 'Total amount of burned fuel from the beginning expressed in kg',
 	`burned_fuel_in_24h` DECIMAL(5,2) NOT NULL COMMENT 'The amount of burned fuel in last 24h expressed in kg',
 	`feeder_efficiency` DECIMAL(5,2) NULL DEFAULT NULL COMMENT 'Setting for feeder efficiency expressed in kg/h (8.0-22.0)',
 	PRIMARY KEY (`measurement_id`) USING BTREE,
@@ -82,7 +82,7 @@ ENGINE=INNODB;
 
 CREATE TABLE `return_params` (
 	`measurement_id` INT(11) NOT NULL DEFAULT '0' COMMENT 'Foreign key of related measurement id',
-	`return_temperature` DECIMAL(5,2) NOT NULL COMMENT 'Current temperate of the flow return expressed in Celsius degrees (0-85)',
+	`return_temperature` DECIMAL(5,2) NOT NULL COMMENT 'Current temperature of the flow return expressed in Celsius degrees (0-85)',
 	`return_pump_status` VARCHAR(50) NOT NULL COMMENT 'Status of the return pump (Włączone or Wyłączone)' COLLATE 'utf8mb4_uca1400_ai_ci',
 	PRIMARY KEY (`measurement_id`) USING BTREE,
 	CONSTRAINT `FK_return_params` FOREIGN KEY (`measurement_id`) REFERENCES `measurements` (`id`) ON UPDATE NO ACTION ON DELETE CASCADE
@@ -94,7 +94,7 @@ ENGINE=InnoDB;
 CREATE TABLE `valve_params` (
 	`measurement_id` INT(11) NOT NULL DEFAULT '0' COMMENT 'Foreign key of related measurement id',
 	`valve_temperature` DECIMAL(5,2) NOT NULL COMMENT 'Current temperature of the mixing valve expressed in Celsius degrees (0-85)',
-	`valve_setting` TINYINT(3) UNSIGNED NOT NULL COMMENT 'Setting of the mixing valve temperature expressed in Celsius degrees (20-75)',
+	`valve_setting` TINYINT(3) UNSIGNED NOT NULL COMMENT 'Setting of the mixing valve temperature expressed in Celsius degrees (20-75 or 0 when disabled or in weather-based mode)',
 	`valve_pump_status` VARCHAR(50) NOT NULL COMMENT 'Status of the mixing valve pump (Włączone or Wyłączone)' COLLATE 'utf8mb4_uca1400_ai_ci',
 	`valve_operating_mode` VARCHAR(50) NOT NULL COMMENT 'Setting for one of the predefined mixing valve operating modes' COLLATE 'utf8mb4_uca1400_ai_ci',
 	PRIMARY KEY (`measurement_id`) USING BTREE,
