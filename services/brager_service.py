@@ -21,17 +21,17 @@ from utils.selenium_helpers import SeleniumHelpers
 class BragerService:
     page_url = ConfigProvider.get_brager_config_option("brager_url")
     module_name = ConfigProvider.get_brager_config_option("module_name")
-    temp_data: dict[str, Any] = dict()
 
     def __init__(self):
         self.sh = None
+        self.temp_data: dict[str, Any] = {}
         self._driver = None
         self._modules_page = None
         self._dashboard_page = None
 
     def collect_device_data(self) -> DeviceData:
         logger.info("Connecting to BragerOne application.")
-        with BrowserClient(headless=False) as client:
+        with BrowserClient(headless=True) as client:
             self._driver = client.driver
             self._dashboard_page = DashboardPage(client.driver)
             self._modules_page = ModulesPage(client.driver)
