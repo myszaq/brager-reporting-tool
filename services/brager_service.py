@@ -31,7 +31,7 @@ class BragerService:
 
     def collect_device_data(self) -> DeviceData:
         logger.info("Connecting to BragerOne application.")
-        with BrowserClient(headless=True) as client:
+        with BrowserClient(headless=False) as client:
             self._driver = client.driver
             self._dashboard_page = DashboardPage(client.driver)
             self._modules_page = ModulesPage(client.driver)
@@ -50,14 +50,9 @@ class BragerService:
                 utils.run_method_with_retry(self._dashboard_page.wait_for_dashboard_loaded, self.module_name, on_retry=self.sh.refresh_page)
                 logger.info("Reading device data from BragerOne application.")
 
-                # collect available data from the dashboard
-                boiler_data = self._get_basic_boiler_data()
+                # collect available data from the dashboard or specific components pages
+                boiler_data = self._get_boiler_data()
                 return_data = self._get_return_data()
-
-                # the remaining data require opening specific components pages
-                utils.run_method_with_retry(self._modules_page.open_components_page, on_retry=self.sh.refresh_page)
-
-                boiler_data = self._get_remaining_boiler_data(boiler_data)
                 burner_data = self._get_burner_data()
                 valve_data = self._get_valve_data()
                 dhw_data = self._get_dhw_data()
@@ -83,23 +78,27 @@ class BragerService:
                 self.sh.save_screenshot("logs/error_screenshot.png")
                 raise
 
-    def _get_basic_boiler_data(self) -> BoilerData:
-        temperature = self._dashboard_page.get_boiler_temperature()
-        setting = self._dashboard_page.get_boiler_setting()
-        status = self._dashboard_page.get_boiler_status()
-        pump_status = self._dashboard_page.get_boiler_pump_status()
+    def _get_boiler_data(self) -> BoilerData:
+        boiler_temperature = self._dashboard_page.get_boiler_temperature()
+        boiler_setting = self._dashboard_page.get_boiler_setting()
+        boiler_status = self._dashboard_page.get_boiler_status()
+        boiler_pump_status = self._dashboard_page.get_boiler_pump_status()
         self.temp_data["fuel_level"] = self._dashboard_page.get_fuel_level()
+        self.temp_data["return_temperature"] = self._dashboard_page.get_return_temperature()
+        self.temp_data["return_pump_status"] = self._dashboard_page.get_return_pump_status()
 
-        return BoilerData(boiler_temperature=temperature, boiler_setting=setting, boiler_status=status, boiler_pump_status=pump_status)
+        # the remaining data require opening specific components pages
+        utils.run_method_with_retry(self._modules_page.open_components_page, on_retry=self.sh.refresh_page)
 
-    def _get_remaining_boiler_data(self, boiler_data: BoilerData) -> BoilerData:
         boiler_page = BoilerPage(self._driver)
-        boiler_data.outdoor_temperature = boiler_page.get_outdoor_temperature()
+        outdoor_temperature = boiler_page.get_outdoor_temperature()
 
         about_device_page = AboutDevicePage(self._driver)
-        boiler_data.generated_energy_amount = about_device_page.get_generated_energy_amount()
+        generated_energy_amount = about_device_page.get_generated_energy_amount()
 
-        return boiler_data
+        return BoilerData(boiler_temperature=boiler_temperature, boiler_setting=boiler_setting, boiler_status=boiler_status,
+                          boiler_pump_status=boiler_pump_status, outdoor_temperature=outdoor_temperature,
+                          generated_energy_amount=generated_energy_amount)
 
     def _get_valve_data(self) -> ValveData:
         valve_page = ValvePage(self._driver)
@@ -122,10 +121,15 @@ class BragerService:
                        dhw_operating_mode=operating_mode)
 
     def _get_return_data(self) -> ReturnData:
-        temperature = self._dashboard_page.get_return_temperature()
-        pump_status = self._dashboard_page.get_return_pump_status()
+        return_temperature: float | None = self.temp_data.get("return_temperature")
+        if return_temperature is None:
+            raise ValueError("The parameter return_temperature was not retrieved correctly.")
 
-        return ReturnData(return_temperature=temperature, return_pump_status=pump_status)
+        return_pump_status: str | None = self.temp_data.get("return_pump_status")
+        if return_pump_status is None:
+            raise ValueError("The parameter return_pump_status was not retrieved correctly.")
+
+        return ReturnData(return_temperature=return_temperature, return_pump_status=return_pump_status)
 
     def _get_burner_data(self) -> BurnerData:
         burner_page = BurnerPage(self._driver)
