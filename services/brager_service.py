@@ -1,3 +1,5 @@
+from typing import Any
+
 from model.boiler_data import BoilerData
 from model.burner_data import BurnerData
 from model.device_data import DeviceData
@@ -5,7 +7,7 @@ from model.dhw_data import DHWData
 from model.fuel_data import FuelData
 from model.return_data import ReturnData
 from model.valve_data import ValveData
-from page_objects.bragerconnect.components_page import BoilerPage, BurnerPage, DHWPage, FeederPage, ValvePage
+from page_objects.bragerconnect.components_page import AboutDevicePage, BlowerPage, BoilerPage, BurnerPage, DHWPage, FeederPage, ValvePage
 from page_objects.bragerconnect.dashboard_page import DashboardPage
 from page_objects.bragerconnect.modules_page import ModulesPage
 from services.browser_client import BrowserClient
@@ -19,7 +21,7 @@ from utils.selenium_helpers import SeleniumHelpers
 class BragerService:
     page_url = ConfigProvider.get_brager_config_option("brager_url")
     module_name = ConfigProvider.get_brager_config_option("module_name")
-    temp_data = dict()
+    temp_data: dict[str, Any] = dict()
 
     def __init__(self):
         self.sh = None
@@ -51,17 +53,15 @@ class BragerService:
                 # collect available data from the dashboard
                 boiler_data = self._get_basic_boiler_data()
                 return_data = self._get_return_data()
-                burner_data = self._get_burner_data()
-                fuel_data = self._get_basic_fuel_data()
 
                 # the remaining data require opening specific components pages
                 utils.run_method_with_retry(self._modules_page.open_components_page, on_retry=self.sh.refresh_page)
 
                 boiler_data = self._get_remaining_boiler_data(boiler_data)
+                burner_data = self._get_burner_data()
                 valve_data = self._get_valve_data()
                 dhw_data = self._get_dhw_data()
-                fuel_data = self._get_remaining_fuel_data(fuel_data)
-                burner_data = self._get_remaining_burner_data(burner_data)
+                fuel_data = self._get_fuel_data()
 
                 # do not break collecting data if there was an error during log out
                 try:
@@ -88,34 +88,38 @@ class BragerService:
         setting = self._dashboard_page.get_boiler_setting()
         status = self._dashboard_page.get_boiler_status()
         pump_status = self._dashboard_page.get_boiler_pump_status()
+        self.temp_data["fuel_level"] = self._dashboard_page.get_fuel_level()
 
         return BoilerData(boiler_temperature=temperature, boiler_setting=setting, boiler_status=status, boiler_pump_status=pump_status)
 
     def _get_remaining_boiler_data(self, boiler_data: BoilerData) -> BoilerData:
         boiler_page = BoilerPage(self._driver)
-        outdoor_temperature = boiler_page.get_outdoor_temperature()
-        boiler_data.outdoor_temperature = outdoor_temperature
+        boiler_data.outdoor_temperature = boiler_page.get_outdoor_temperature()
+
+        about_device_page = AboutDevicePage(self._driver)
+        boiler_data.generated_energy_amount = about_device_page.get_generated_energy_amount()
 
         return boiler_data
 
-    def _get_valve_data(self):
+    def _get_valve_data(self) -> ValveData:
         valve_page = ValvePage(self._driver)
         temperature = valve_page.get_valve_temperature()
         setting = valve_page.get_valve_setting()
         pump_status = valve_page.get_valve_pump_status()
-        oper_mode = valve_page.get_valve_operating_mode()
+        operating_mode = valve_page.get_valve_operating_mode()
 
         return ValveData(valve_temperature=temperature, valve_setting=setting, valve_pump_status=pump_status,
-                         valve_operating_mode=oper_mode)
+                         valve_operating_mode=operating_mode)
 
     def _get_dhw_data(self) -> DHWData:
         dhw_page = DHWPage(self._driver)
         temperature = dhw_page.get_dhw_temperature()
         setting = dhw_page.get_dhw_setting()
         pump_status = dhw_page.get_dhw_pump_status()
-        oper_mode = dhw_page.get_dhw_operating_mode()
+        operating_mode = dhw_page.get_dhw_operating_mode()
 
-        return DHWData(dhw_temperature=temperature, dhw_setting=setting, dhw_pump_status=pump_status, dhw_operating_mode=oper_mode)
+        return DHWData(dhw_temperature=temperature, dhw_setting=setting, dhw_pump_status=pump_status,
+                       dhw_operating_mode=operating_mode)
 
     def _get_return_data(self) -> ReturnData:
         temperature = self._dashboard_page.get_return_temperature()
@@ -124,33 +128,46 @@ class BragerService:
         return ReturnData(return_temperature=temperature, return_pump_status=pump_status)
 
     def _get_burner_data(self) -> BurnerData:
-        power = self._dashboard_page.get_burner_power()
-        flame_brightness = self._dashboard_page.get_flame_brightness()
-        blower_efficiency = self._dashboard_page.get_blower_efficiency()
-
-        return BurnerData(burner_power=power, flame_brightness=flame_brightness, blower_efficiency=blower_efficiency)
-
-    def _get_basic_fuel_data(self) -> FuelData:
-        fuel_level = self._dashboard_page.get_fuel_level()
-
-        return FuelData(fuel_level=fuel_level)
-
-    def _get_remaining_fuel_data(self, fuel_data: FuelData) -> FuelData:
-        feeder_page = FeederPage(self._driver)
-        fuel_amount = feeder_page.get_burned_fuel_amount()
-
         burner_page = BurnerPage(self._driver)
-        fuel_in_24h = burner_page.get_burned_fuel_in_24h()
-        self.temp_data["ignition_count"] = burner_page.get_ignition_count()
 
-        fuel_data.burned_fuel_amount = fuel_amount
-        fuel_data.burned_fuel_in_24h = fuel_in_24h
-        return fuel_data
+        flame_brightness = burner_page.get_flame_brightness()
+        ignition_count = burner_page.get_ignition_count()
+        burner_power = burner_page.get_burner_power()
+        self.temp_data["burned_fuel_in_24h"] = burner_page.get_burned_fuel_in_24h()
 
-    def _get_remaining_burner_data(self, burner_data: BurnerData) -> BurnerData:
-        ignition_count = self.temp_data.get("ignition_count")
-        if ignition_count is None:
-            raise ValueError("The parameter ignition_count was not retrieved correctly.")
+        blower_page = BlowerPage(self._driver)
+        blower_efficiency = blower_page.get_blower_efficiency()
+        blower_max_efficiency = blower_page.get_blower_max_efficiency()
+        blower_status = blower_page.get_blower_status()
 
-        burner_data.ignition_count = ignition_count
-        return burner_data
+        feeder_page = FeederPage(self._driver)
+        feeder_operating_time = feeder_page.get_feeder_operating_time()
+        feeder_temperature = feeder_page.get_feeder_temperature()
+        self.temp_data["burned_fuel_amount"] = feeder_page.get_burned_fuel_amount()
+        max_burner_power = feeder_page.get_max_burner_power()
+        self.temp_data["feeder_efficiency"] = feeder_page.get_feeder_efficiency()
+
+        return BurnerData(burner_power=burner_power, flame_brightness=flame_brightness,
+                          blower_efficiency=blower_efficiency, blower_max_efficiency=blower_max_efficiency,
+                          blower_status=blower_status, ignition_count=ignition_count, max_burner_power=max_burner_power,
+                          feeder_temperature=feeder_temperature, feeder_operating_time=feeder_operating_time)
+
+    def _get_fuel_data(self) -> FuelData:
+        fuel_level: int | None = self.temp_data.get("fuel_level")
+        if fuel_level is None:
+            raise ValueError("The parameter fuel_level was not retrieved correctly.")
+
+        burned_fuel_amount = self.temp_data.get("burned_fuel_amount")
+        if burned_fuel_amount is None:
+            raise ValueError("The parameter burned_fuel_amount was not retrieved correctly.")
+
+        burned_fuel_in_24h = self.temp_data.get("burned_fuel_in_24h")
+        if burned_fuel_in_24h is None:
+            raise ValueError("The parameter burned_fuel_in_24h was not retrieved correctly.")
+
+        feeder_efficiency = self.temp_data.get("feeder_efficiency")
+        if feeder_efficiency is None:
+            raise ValueError("The parameter feeder_efficiency was not retrieved correctly.")
+
+        return FuelData(fuel_level=fuel_level, burned_fuel_amount=burned_fuel_amount,
+                        burned_fuel_in_24h=burned_fuel_in_24h, feeder_efficiency=feeder_efficiency)
