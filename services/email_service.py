@@ -74,6 +74,7 @@ class EmailService:
         image_cid = make_msgid(domain="brager.com")
         html_content = self._build_html_content(recipient, image_cid)
         msg.add_alternative(html_content, subtype="html")
+        html_part = msg.get_body(preferencelist=("html",))
 
         attachment_path = Path(self._attachment_path)
         mime_type = "application/octet-stream"
@@ -93,9 +94,12 @@ class EmailService:
 
         # open error screenshot file and embed it into html content
         if self._screenshot_path is not None:
+            if html_part is None:
+                raise RuntimeError("HTML message body has not been initialized.")
+
             try:
                 with open(self._screenshot_path, "rb") as img:
-                    msg.get_payload()[1].add_related(
+                    html_part.add_related(
                         img.read(),
                         maintype="image",
                         subtype="png",
