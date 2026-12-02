@@ -8,3 +8,4 @@ class BoilerData:
     boiler_status: str
     boiler_pump_status: str
     outdoor_temperature: float | None = None
+    generated_energy_amount: float | None = None
