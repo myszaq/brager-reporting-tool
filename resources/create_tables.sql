@@ -16,6 +16,11 @@ CREATE TABLE `boiler_params` (
 	`boiler_pump_status` VARCHAR(50) NOT NULL COMMENT 'Status of the boiler pump (Włączone or Wyłączone)' COLLATE 'utf8mb4_uca1400_ai_ci',
 	`outdoor_temperature` DECIMAL(5,2) NOT NULL COMMENT 'Outdoor temperature expressed in Celsius degrees',
 	`generated_energy_amount` DECIMAL(10,3) NULL DEFAULT NULL COMMENT 'Total amount of energy generated expressed in kWh',
+	`max_power_operating_time` MEDIUMINT(8) UNSIGNED NULL DEFAULT NULL COMMENT 'Total operating time on maximum power expressed in hours',
+	`medium_power_operating_time` MEDIUMINT(8) UNSIGNED NULL DEFAULT NULL COMMENT 'Total operating time on medium power expressed in hours',
+	`min_power_operating_time` MEDIUMINT(8) UNSIGNED NULL DEFAULT NULL COMMENT 'Total operating time on minimum power expressed in hours',
+	`standby_time` MEDIUMINT(8) UNSIGNED NULL DEFAULT NULL COMMENT 'Total standby time expressed in hours',
+	`boiler_efficiency` TINYINT(3) UNSIGNED NULL DEFAULT NULL COMMENT 'Boiler thermal efficiency expressed in percent (70-90)',
 	PRIMARY KEY (`measurement_id`) USING BTREE,
 	CONSTRAINT `FK_boiler_params` FOREIGN KEY (`measurement_id`) REFERENCES `measurements` (`id`) ON UPDATE NO ACTION ON DELETE CASCADE
 )
@@ -30,7 +35,7 @@ CREATE TABLE `burner_params` (
 	`blower_efficiency` TINYINT(3) UNSIGNED NOT NULL COMMENT 'Current blower efficiency expressed in percent (0-100)',
 	`blower_max_efficiency` TINYINT(3) UNSIGNED NULL DEFAULT NULL COMMENT 'Setting of maximum power for blower efficiency expressed in percent (22-60)',
 	`blower_status` VARCHAR(50) NULL DEFAULT NULL COMMENT 'Status of the blower (Włączone or Wyłączone)' COLLATE 'utf8mb4_uca1400_ai_ci',
-	`ignition_count` MEDIUMINT(9) UNSIGNED NULL DEFAULT NULL COMMENT 'Total number of all burner ignitions from the beginning',
+	`ignition_count` MEDIUMINT(8) UNSIGNED NULL DEFAULT NULL COMMENT 'Total number of all burner ignitions from the beginning',
 	`max_burner_power` DECIMAL(5,2) NULL DEFAULT NULL COMMENT 'Setting of maximum burner power expressed in kW (21-30)',
 	`feeder_temperature` DECIMAL(5,2) NULL DEFAULT NULL COMMENT 'Current temperature of the feeder expressed in Celsius degrees (0-80)',
 	`feeder_operating_time` INT(11) UNSIGNED NULL DEFAULT NULL COMMENT 'Total feeder operating time expressed in minutes',
@@ -60,6 +65,7 @@ CREATE TABLE `fuel_params` (
 	`burned_fuel_amount` MEDIUMINT(8) UNSIGNED NOT NULL COMMENT 'Total amount of burned fuel from the beginning expressed in kg',
 	`burned_fuel_in_24h` DECIMAL(5,2) NOT NULL COMMENT 'The amount of burned fuel in last 24h expressed in kg',
 	`feeder_efficiency` DECIMAL(5,2) NULL DEFAULT NULL COMMENT 'Setting for feeder efficiency expressed in kg/h (8.0-22.0)',
+	`fuel_caloric_value` DECIMAL(5,2) NULL DEFAULT NULL COMMENT 'Setting of caloric value of fuel expressed in kWh/kg (4.6-5.2)',
 	PRIMARY KEY (`measurement_id`) USING BTREE,
 	CONSTRAINT `FK_fuel_params` FOREIGN KEY (`measurement_id`) REFERENCES `measurements` (`id`) ON UPDATE NO ACTION ON DELETE CASCADE
 )
