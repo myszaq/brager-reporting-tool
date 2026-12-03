@@ -9,3 +9,8 @@ class BoilerData:
     boiler_pump_status: str
     outdoor_temperature: float
     generated_energy_amount: float | None = None
+    max_power_operating_time: int | None = None
+    medium_power_operating_time: int | None = None
+    min_power_operating_time: int | None = None
+    standby_time: int | None = None
+    boiler_efficiency: int | None = None
