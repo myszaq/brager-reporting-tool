@@ -116,9 +116,10 @@ class BragerService:
         setting = dhw_page.get_dhw_setting()
         pump_status = dhw_page.get_dhw_pump_status()
         operating_mode = dhw_page.get_dhw_operating_mode()
+        hysteresis = dhw_page.get_dhw_hysteresis()
 
         return DHWData(dhw_temperature=temperature, dhw_setting=setting, dhw_pump_status=pump_status,
-                       dhw_operating_mode=operating_mode)
+                       dhw_operating_mode=operating_mode, dhw_hysteresis=hysteresis)
 
     def _get_return_data(self) -> ReturnData:
         return_temperature: float | None = self.temp_data.get("return_temperature")
