@@ -94,8 +94,9 @@ class DBService:
         sql = """
                INSERT INTO boiler_params
                (measurement_id, boiler_temperature, boiler_setting, boiler_status, boiler_pump_status,
-               outdoor_temperature, generated_energy_amount)
-               VALUES (?, ?, ?, ?, ?, ?, ?)
+               outdoor_temperature, generated_energy_amount, max_power_operating_time, medium_power_operating_time,
+               min_power_operating_time, standby_time, boiler_efficiency)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
            """
         values = (
             measurement_id,
@@ -104,7 +105,12 @@ class DBService:
             boiler_data.boiler_status,
             boiler_data.boiler_pump_status,
             boiler_data.outdoor_temperature,
-            boiler_data.generated_energy_amount
+            boiler_data.generated_energy_amount,
+            boiler_data.max_power_operating_time,
+            boiler_data.medium_power_operating_time,
+            boiler_data.min_power_operating_time,
+            boiler_data.standby_time,
+            boiler_data.boiler_efficiency
         )
 
         self.cursor.execute(sql, values)
@@ -180,15 +186,16 @@ class DBService:
     def _save_fuel_data(self, measurement_id: int, fuel_data: FuelData):
         sql = """
             INSERT INTO fuel_params
-            (measurement_id, fuel_level, burned_fuel_amount, burned_fuel_in_24h, feeder_efficiency)
-            VALUES (?, ?, ?, ?, ?)
+            (measurement_id, fuel_level, burned_fuel_amount, burned_fuel_in_24h, feeder_efficiency, fuel_caloric_value)
+            VALUES (?, ?, ?, ?, ?, ?)
         """
         values = (
             measurement_id,
             fuel_data.fuel_level,
             fuel_data.burned_fuel_amount,
             fuel_data.burned_fuel_in_24h,
-            fuel_data.feeder_efficiency
+            fuel_data.feeder_efficiency,
+            fuel_data.fuel_caloric_value
         )
 
         self.cursor.execute(sql, values)
