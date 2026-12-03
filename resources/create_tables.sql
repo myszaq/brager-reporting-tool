@@ -15,6 +15,7 @@ CREATE TABLE `boiler_params` (
 	`boiler_status` VARCHAR(50) NOT NULL COMMENT 'One of predefined boiler statuses reported by Brager' COLLATE 'utf8mb4_uca1400_ai_ci',
 	`boiler_pump_status` VARCHAR(50) NOT NULL COMMENT 'Status of the boiler pump (Włączone or Wyłączone)' COLLATE 'utf8mb4_uca1400_ai_ci',
 	`outdoor_temperature` DECIMAL(5,2) NOT NULL COMMENT 'Outdoor temperature expressed in Celsius degrees',
+	`boiler_hysteresis` TINYINT(3) UNSIGNED NULL DEFAULT NULL COMMENT 'Setting of boiler hysteresis expressed in Celsius degrees (5-20)',
 	`generated_energy_amount` DECIMAL(10,3) NULL DEFAULT NULL COMMENT 'Total amount of energy generated expressed in kWh',
 	`max_power_operating_time` MEDIUMINT(8) UNSIGNED NULL DEFAULT NULL COMMENT 'Total operating time on maximum power expressed in hours',
 	`medium_power_operating_time` MEDIUMINT(8) UNSIGNED NULL DEFAULT NULL COMMENT 'Total operating time on medium power expressed in hours',
@@ -49,9 +50,10 @@ ENGINE=InnoDB;
 CREATE TABLE `dhw_params` (
 	`measurement_id` INT(11) NOT NULL DEFAULT '0' COMMENT 'Foreign key of related measurement id',
 	`dhw_temperature` DECIMAL(5,2) NOT NULL DEFAULT '0.00' COMMENT 'Current temperature of domestic hot water expressed in Celsius degrees (0-70)',
-	`dhw_setting` TINYINT(3) UNSIGNED NOT NULL COMMENT 'Setting of domestic hot water expressed in Celsius degrees (30-70)',
+	`dhw_setting` TINYINT(3) UNSIGNED NOT NULL COMMENT 'Setting of domestic hot water temperature expressed in Celsius degrees (30-70)',
 	`dhw_pump_status` VARCHAR(50) NOT NULL COMMENT 'Status of domestic hot water pump (Włączone or Wyłączone)' COLLATE 'utf8mb4_uca1400_ai_ci',
 	`dhw_operating_mode` VARCHAR(50) NOT NULL COMMENT 'Setting for one of the predefined domestic hot water operating modes' COLLATE 'utf8mb4_uca1400_ai_ci',
+	`dhw_hysteresis` TINYINT(3) UNSIGNED NULL DEFAULT NULL COMMENT 'Setting of domestic hot water hysteresis expressed in Celsius degrees (1-15)',
 	PRIMARY KEY (`measurement_id`) USING BTREE,
 	CONSTRAINT `FK_dhw_params` FOREIGN KEY (`measurement_id`) REFERENCES `measurements` (`id`) ON UPDATE NO ACTION ON DELETE CASCADE
 )

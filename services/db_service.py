@@ -93,10 +93,10 @@ class DBService:
     def _save_boiler_data(self, measurement_id: int, boiler_data: BoilerData):
         sql = """
                INSERT INTO boiler_params
-               (measurement_id, boiler_temperature, boiler_setting, boiler_status, boiler_pump_status,
-               outdoor_temperature, generated_energy_amount, max_power_operating_time, medium_power_operating_time,
+               (measurement_id, boiler_temperature, boiler_setting, boiler_status, boiler_pump_status, outdoor_temperature,
+               boiler_hysteresis, generated_energy_amount, max_power_operating_time, medium_power_operating_time,
                min_power_operating_time, standby_time, boiler_efficiency)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
            """
         values = (
             measurement_id,
@@ -105,6 +105,7 @@ class DBService:
             boiler_data.boiler_status,
             boiler_data.boiler_pump_status,
             boiler_data.outdoor_temperature,
+            boiler_data.boiler_hysteresis,
             boiler_data.generated_energy_amount,
             boiler_data.max_power_operating_time,
             boiler_data.medium_power_operating_time,
@@ -134,15 +135,16 @@ class DBService:
     def _save_dhw_data(self, measurement_id: int, dhw_data: DHWData):
         sql = """
             INSERT INTO dhw_params
-            (measurement_id, dhw_temperature, dhw_setting, dhw_pump_status, dhw_operating_mode)
-            VALUES (?, ?, ?, ?, ?)
+            (measurement_id, dhw_temperature, dhw_setting, dhw_pump_status, dhw_operating_mode, dhw_hysteresis)
+            VALUES (?, ?, ?, ?, ?, ?)
         """
         values = (
             measurement_id,
             dhw_data.dhw_temperature,
             dhw_data.dhw_setting,
             dhw_data.dhw_pump_status,
-            dhw_data.dhw_operating_mode
+            dhw_data.dhw_operating_mode,
+            dhw_data.dhw_hysteresis
         )
 
         self.cursor.execute(sql, values)

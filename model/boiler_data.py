@@ -8,6 +8,7 @@ class BoilerData:
     boiler_status: str
     boiler_pump_status: str
     outdoor_temperature: float
+    boiler_hysteresis: int | None = None
     generated_energy_amount: float | None = None
     max_power_operating_time: int | None = None
     medium_power_operating_time: int | None = None
