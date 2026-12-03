@@ -181,6 +181,7 @@ class DHWPage(ComponentsPage):
     dhw_setting_container: str = "//p[text()='Nastawa cwu']/../following-sibling::div//p"
     dhw_operating_mode_container: str = "//p[text()='Tryb pracy CWU']/../following-sibling::div//p"
     dhw_pump_status_container: str = "//p[text()='Status pompy']/../following-sibling::div//p"
+    dhw_hysteresis_container: str = "//p[text()='Histereza CWU']/../following-sibling::div//p"
 
     def __init__(self, driver: WebDriver):
         super().__init__(driver)
@@ -205,6 +206,10 @@ class DHWPage(ComponentsPage):
 
     def get_dhw_operating_mode(self) -> str:
         return self.sh.get_text(self.dhw_operating_mode_container)
+
+    def get_dhw_hysteresis(self) -> int:
+        value = utils.get_raw_temperature(self.sh.get_text(self.dhw_hysteresis_container))
+        return int(value)
 
 
 class ValvePage(ComponentsPage):
