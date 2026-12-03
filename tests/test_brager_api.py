@@ -34,3 +34,7 @@ class TestBragerApi:
 
             data_age = (datetime.now() - updated_at).total_seconds()
             print(f"Parameter data age: {data_age:.1f} seconds")
+
+            print("Valve operating mode:", parameters["P6"]["v52"]["value"])
+            print("Valve manual setting:", parameters["P6"]["v53"]["value"])
+            print("Valve calculated setting:", parameters["P6"]["v130"]["value"])
