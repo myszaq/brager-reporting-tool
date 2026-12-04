@@ -1,6 +1,6 @@
 from enum import StrEnum
 
 
-class PumpStatus(StrEnum):
+class ComponentStatus(StrEnum):
     ON = "Włączone"
     OFF = "Wyłączone"
