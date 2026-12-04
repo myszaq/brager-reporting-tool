@@ -1,6 +1,7 @@
 from dataclasses import fields
 from math import isfinite
 from pathlib import Path
+from re import fullmatch
 from typing import Any, Callable, TypeAlias
 
 import yaml
@@ -10,8 +11,8 @@ from model.burner_data import BurnerData
 from model.device_data import DeviceData
 from model.dhw_data import DHWData
 from model.enums.boiler_status import BoilerStatus
+from model.enums.component_status import ComponentStatus
 from model.enums.dhw_operating_mode import DHWOperatingMode
-from model.enums.pump_status import PumpStatus
 from model.enums.valve_operating_mode import ValveOperatingMode
 from model.fuel_data import FuelData
 from model.return_data import ReturnData
@@ -20,8 +21,9 @@ from model.valve_data import ValveData
 Parameters: TypeAlias = dict[str, dict[str, dict[str, Any]]]
 ParameterSpec: TypeAlias = dict[str, Any]
 Number: TypeAlias = int | float
+RawValue: TypeAlias = Number | str
 MappedValue: TypeAlias = int | float | str
-Decoder: TypeAlias = Callable[[Number, Parameters, ParameterSpec], MappedValue]
+Decoder: TypeAlias = Callable[[RawValue, Parameters, ParameterSpec], MappedValue]
 
 
 class ParameterValidationError(ValueError):
@@ -53,7 +55,8 @@ class DeviceDataMapper:
                 raise ParameterValidationError(f"Invalid mapping fields: {section}.")
 
         self._decoders: dict[str, Decoder] = {
-            "pump_status": self._decode_pump_status,
+            "component_status": self._decode_component_status,
+            "generated_energy": self._decode_generated_energy,
             "boiler_status": self._decode_boiler_status,
             "uint32_counter": self._decode_uint32_counter,
             "valve_setting": self._decode_valve_setting,
@@ -104,18 +107,23 @@ class DeviceDataMapper:
 
         return value
 
-    def _read(self, parameters: Parameters, spec: ParameterSpec) -> Number:
-        """Read a numeric API value and validate its unit and applicable raw limits."""
+    def _read(self, parameters: Parameters, spec: ParameterSpec) -> RawValue:
+        """Read an API value and validate its declared raw type, unit and limits."""
         group = parameters[spec["group"]]
         parameter = spec["parameter"]
-        value = self._number(group[parameter]["value"])
+        raw = group[parameter]["value"]
 
+        if spec.get("raw_type", "number") == "str":
+            if not isinstance(raw, str):
+                raise ParameterValidationError(f"Expected string, got {raw!r}.")
+            return raw
+
+        value = self._number(raw)
         if "unit_code" in spec:
             unit = group["u" + parameter[1:]]["value"]
             if self._integer(unit) != spec["unit_code"]:
                 raise ParameterValidationError(f"{parameter}: unexpected unit code {unit!r}.")
-
-        if spec["group"] == "P6" and spec.get("validate_api_range", True):
+        if spec["group"] in ("P6", "P10") and spec.get("validate_api_range", True):
             minimum = group["n" + parameter[1:]]["value"]
             maximum = group["x" + parameter[1:]]["value"]
 
@@ -131,7 +139,7 @@ class DeviceDataMapper:
         if "decoder" in spec:
             value = self._decoders[spec["decoder"]](raw, parameters, spec)
         else:
-            value = raw / spec["divisor"] if "divisor" in spec else raw
+            value = self._number(raw) / spec["divisor"] if "divisor" in spec else self._number(raw)
 
         # Valve decoder validates the active setpoint itself; 0 is a disabled sentinel.
         if spec.get("decoder") != "valve_setting" and ("min" in spec or "max" in spec):
@@ -152,21 +160,30 @@ class DeviceDataMapper:
 
         return self._validate_range(value, input_spec.get("min"), input_spec.get("max"))
 
-    def _decode_pump_status(self, raw: Number, _parameters: Parameters,
-                            _spec: ParameterSpec) -> PumpStatus:
-        """Decode the observed available pump states; reject unknown flags.
+    def _decode_component_status(self, raw: RawValue, _parameters: Parameters, _spec: ParameterSpec) -> ComponentStatus:
+        """Normalize observed automatic and manual component activity to ON/OFF.
 
-        Bit 0 indicates availability and bit 1 indicates activity. Restrict
-        accepted codes to 1 and 3 until other combinations are verified.
+        Bit 0 indicates availability, bit 1 automatic activity and bit 3
+        manual activity. Reject all combinations not verified on this controller.
         """
         code = self._integer(raw)
-        if code not in (1, 3):
-            raise ParameterValidationError(f"Unsupported pump flags {code:#06x}.")
+        if code not in (1, 3, 9):
+            raise ParameterValidationError(f"Unsupported component flags {code:#06x}.")
 
-        return PumpStatus.ON if code & 0x02 else PumpStatus.OFF
+        return ComponentStatus.ON if code & 0x0A else ComponentStatus.OFF
 
-    def _decode_valve_operating_mode(self, raw: Number, _parameters: Parameters,
-                                     _spec: ParameterSpec) -> ValveOperatingMode:
+    def _decode_generated_energy(self, raw: RawValue, _parameters: Parameters, _spec: ParameterSpec) -> float:
+        """Parse the Polish cumulative energy reading in kWh."""
+        if not isinstance(raw, str):
+            raise ParameterValidationError(f"Expected energy string, got {raw!r}.")
+
+        match = fullmatch(r"Energia: ([0-9]+),([0-9]{3}) kWh", raw)
+        if match is None:
+            raise ParameterValidationError(f"Invalid energy reading: {raw!r}.")
+
+        return float(f"{match.group(1)}.{match.group(2)}")
+
+    def _decode_valve_operating_mode(self, raw: RawValue, _parameters: Parameters, _spec: ParameterSpec) -> ValveOperatingMode:
         """Translate the numeric valve mode into the existing BRT enum."""
         modes = {
             0: ValveOperatingMode.OFF,
@@ -181,7 +198,7 @@ class DeviceDataMapper:
 
         return modes[code]
 
-    def _decode_dhw_operating_mode(self, raw: Number, _parameters: Parameters,
+    def _decode_dhw_operating_mode(self, raw: RawValue, _parameters: Parameters,
                                    _spec: ParameterSpec) -> DHWOperatingMode:
         """Translate the numeric DHW mode into the existing BRT enum."""
         modes = {
@@ -196,8 +213,7 @@ class DeviceDataMapper:
 
         return modes[code]
 
-    def _decode_boiler_status(self, raw: Number, parameters: Parameters,
-                              spec: ParameterSpec) -> BoilerStatus:
+    def _decode_boiler_status(self, raw: RawValue, parameters: Parameters, spec: ParameterSpec) -> BoilerStatus:
         """Decode pellet burner phases and supported controller fallback states.
 
         The HT Tronic 900 snapshots use combustion mode 1. Burner phase bits
@@ -206,6 +222,7 @@ class DeviceDataMapper:
         """
         status = self._integer(raw)
         controller = self._integer(self._input(parameters, spec, "controller_flags"))
+        # P5.s40 is the scraper/actuator status; retain the frontend's bit-0 condition.
         burner = self._integer(self._input(parameters, spec, "burner_flags"))
         mode = self._integer(self._input(parameters, spec, "combustion_mode"))
         general = self._integer(self._input(parameters, spec, "general_status"))
@@ -230,6 +247,12 @@ class DeviceDataMapper:
         }
         # Bits 8–11 describe the burner phase. Other bits carry separate flags.
         phase = status & 0x0F00
+        # P5.s0 bit 5 denotes output testing. BRT keeps the existing Stop status.
+        if general & 0x20:
+            if phase == 0:
+                return BoilerStatus.STOP
+            raise ParameterValidationError(f"Unexpected burner phase in test mode: {context}.")
+
         if controller & 0x20 or burner & 0x01:
             # The second availability branch supports phases 0–7 only.
             if phase in states and (controller & 0x20 or phase != 0x0800):
@@ -244,8 +267,7 @@ class DeviceDataMapper:
 
         raise ParameterValidationError(f"Unsupported boiler status: {context}.")
 
-    def _decode_uint32_counter(self, raw: Number, parameters: Parameters,
-                               spec: ParameterSpec) -> int:
+    def _decode_uint32_counter(self, raw: RawValue, parameters: Parameters, spec: ParameterSpec) -> int:
         """Combine two 16-bit words into an unsigned 32-bit counter.
 
         API words may be represented as signed 16-bit integers. Mask each
@@ -258,8 +280,7 @@ class DeviceDataMapper:
 
         return ((high & 0xFFFF) << 16) | (low & 0xFFFF)
 
-    def _decode_valve_setting(self, raw: Number, parameters: Parameters,
-                              spec: ParameterSpec) -> int:
+    def _decode_valve_setting(self, raw: RawValue, parameters: Parameters, spec: ParameterSpec) -> int:
         """Select the effective valve setpoint according to the operating mode.
 
         Normal modes use the manual setpoint; weather modes use the controller's
