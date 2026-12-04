@@ -1,4 +1,4 @@
-# Mapping for HT Tronic 900 / BragerConnect, based on November 2026 snapshots.
+# Mapping for HT Tronic 900 / BragerConnect, based on November–December 2026 snapshots.
 # Paths refer to the module payload returned by BragerApiClient.fetch_parameters().
 # min/max apply AFTER scaling. Measurement limits are BRT validation policy.
 # decoder names are implemented in Python; unknown states must raise an error.
@@ -34,7 +34,7 @@ boiler:
     group: P5
     parameter: s11
     type: str
-    decoder: pump_status
+    decoder: component_status
   outdoor_temperature:
     group: P4
     parameter: v4
@@ -42,6 +42,53 @@ boiler:
     unit_code: 1
     min: -50
     max: 50
+  boiler_hysteresis:
+    group: P6
+    parameter: v9
+    type: int
+    unit_code: 1
+    min: 5
+    max: 20
+  generated_energy_amount:
+    group: P11
+    parameter: v7
+    raw_type: str
+    type: float
+    decoder: generated_energy
+    min: 0
+    max: 9999999.999
+  max_power_operating_time:
+    group: P4
+    parameter: v39
+    type: int
+    unit_code: 29
+    min: 0
+  medium_power_operating_time:
+    group: P4
+    parameter: v40
+    type: int
+    unit_code: 29
+    min: 0
+  min_power_operating_time:
+    group: P4
+    parameter: v41
+    type: int
+    unit_code: 29
+    min: 0
+  standby_time:
+    group: P4
+    parameter: v42
+    type: int
+    unit_code: 29
+    min: 0
+  # Configured thermal efficiency, not a measured instantaneous efficiency.
+  boiler_efficiency:
+    group: P6
+    parameter: v370
+    type: int
+    unit_code: 5
+    min: 70
+    max: 90
 
 valve:
   valve_temperature:
@@ -75,7 +122,7 @@ valve:
     group: P5
     parameter: s21
     type: str
-    decoder: pump_status
+    decoder: component_status
   valve_operating_mode:
     group: P6
     parameter: v52
@@ -102,13 +149,20 @@ dhw:
     group: P5
     parameter: s19
     type: str
-    decoder: pump_status
+    decoder: component_status
   dhw_operating_mode:
     group: P6
     parameter: v46
     type: str
     unit_code: 12
     decoder: dhw_operating_mode
+  dhw_hysteresis:
+    group: P6
+    parameter: v277
+    type: int
+    unit_code: 1
+    min: 1
+    max: 15
 
 flow_return:
   return_temperature:
@@ -122,7 +176,7 @@ flow_return:
     group: P5
     parameter: s12
     type: str
-    decoder: pump_status
+    decoder: component_status
 
 burner:
   burner_power:
@@ -147,6 +201,49 @@ burner:
     unit_code: 5
     min: 0
     max: 100
+  blower_max_efficiency:
+    group: P6
+    parameter: v150
+    type: int
+    unit_code: 5
+    min: 22
+    max: 60
+  blower_status:
+    group: P5
+    parameter: s10
+    type: str
+    decoder: component_status
+  ignition_count:
+    group: P4
+    parameter: v43
+    type: int
+    unit_code: 0
+    min: 0
+  max_burner_power:
+    group: P10
+    parameter: v2
+    type: float
+    unit_code: 49
+    divisor: 10
+    min: 21
+    max: 30
+  feeder_temperature:
+    group: P4
+    parameter: v3
+    type: float
+    unit_code: 1
+    min: 0
+    max: 60
+  feeder_operating_time:
+    group: P4
+    parameter: v59
+    type: int
+    unit_code: 3
+    decoder: uint32_counter
+    inputs:
+      high_word: {group: P4, parameter: v60, unit_code: 3}
+    min: 0
+    max: 26280000
 
 fuel:
   fuel_level:
@@ -173,3 +270,19 @@ fuel:
     unit_code: 60
     min: 0
     max: 120
+  feeder_efficiency:
+    group: P10
+    parameter: v5
+    type: float
+    unit_code: 32
+    divisor: 10
+    min: 8
+    max: 22
+  fuel_caloric_value:
+    group: P6
+    parameter: v171
+    type: float
+    unit_code: 30
+    divisor: 10
+    min: 4.6
+    max: 5.2
