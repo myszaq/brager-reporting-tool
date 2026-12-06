@@ -1,11 +1,16 @@
-import requests
+from time import sleep
+
 from requests import Response, Session
+from requests.exceptions import ConnectTimeout, ConnectionError, HTTPError, RequestException, SSLError, Timeout
 
 from utils.config_provider import ConfigProvider
 from utils.logger import logger
 
 
 class BragerApiClient:
+    MAX_REQUEST_ATTEMPTS = 2
+    RETRY_DELAY_SECONDS = 1
+    RETRYABLE_HTTP_STATUSES = (408, 500, 502, 503, 504)
 
     def __init__(self):
         self._base_url = ConfigProvider.get_brager_api_config_option("base_url").rstrip("/")
@@ -25,6 +30,9 @@ class BragerApiClient:
 
     def login(self, email: str, password: str) -> dict:
         logger.info("Authenticating to BragerOne API.")
+
+        # Do not send a previously rejected access token during authentication.
+        self._session.headers.pop("Authorization", None)
 
         response = self._request(
             "POST",
@@ -61,33 +69,64 @@ class BragerApiClient:
     def _get_url(self, endpoint: str) -> str:
         return self._base_url + self._endpoints[endpoint]
 
+    def _is_retryable_error(self, endpoint: str, error: RequestException) -> bool:
+        """Check whether a failed API request can be safely retried.
+
+        Parameter retrieval is read-only despite using POST. Authentication
+        may create a new session, so only a connect timeout is retried there.
+
+        :param endpoint: Name of the configured API endpoint.
+        :param error: Exception raised while executing the HTTP request.
+        :return: True if the error is eligible for retry.
+        """
+        if isinstance(error, SSLError):
+            return False
+        if isinstance(error, ConnectTimeout):
+            return endpoint in ("login", "parameters")
+        if endpoint != "parameters":
+            return False
+        if isinstance(error, HTTPError):
+            return error.response is not None and error.response.status_code in self.RETRYABLE_HTTP_STATUSES
+
+        return isinstance(error, (Timeout, ConnectionError))
+
     def _request(self, method: str, endpoint: str, **kwargs) -> Response:
+        """Execute an HTTP request with bounded retries for transient errors.
+
+        :param method: HTTP method.
+        :param endpoint: Name of the configured API endpoint.
+        :param kwargs: Additional arguments forwarded to the HTTP session.
+        :return: Successful HTTP response.
+        """
         url = self._get_url(endpoint)
+        attempt = 1
 
-        try:
-            response = self._session.request(
-                method=method,
-                url=url,
-                timeout=self._timeout,
-                **kwargs
-            )
+        while True:
+            try:
+                response = self._session.request(
+                    method=method,
+                    url=url,
+                    timeout=self._timeout,
+                    **kwargs
+                )
 
-            response.raise_for_status()
-            return response
+                response.raise_for_status()
+                return response
 
-        except requests.exceptions.Timeout:
-            logger.error(f"Request to {url} timed out.")
-            raise
+            except RequestException as e:
+                if isinstance(e, HTTPError):
+                    status_code = e.response.status_code if e.response is not None else "unknown"
+                    reason = f"HTTP status {status_code}"
+                else:
+                    reason = type(e).__name__
 
-        except requests.exceptions.ConnectionError:
-            logger.error(f"Could not connect to {url}.")
-            raise
+                if attempt >= self.MAX_REQUEST_ATTEMPTS or not self._is_retryable_error(endpoint, e):
+                    logger.error(f"Request to {url} failed on attempt #{attempt}: {reason}.")
+                    raise
 
-        except requests.exceptions.HTTPError as e:
-            status_code = e.response.status_code if e.response is not None else "unknown"
-            logger.error(f"Request to {url} failed with HTTP status {status_code}.")
-            raise
-
-        except requests.exceptions.RequestException:
-            logger.error(f"Request to {url} failed.")
-            raise
+                logger.warning(
+                    f"Request to {url} failed on attempt #{attempt}: {reason}. "
+                    f"Retrying in {self.RETRY_DELAY_SECONDS}s."
+                )
+                sleep(self.RETRY_DELAY_SECONDS)
+                attempt += 1
