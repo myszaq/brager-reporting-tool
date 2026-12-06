@@ -22,7 +22,6 @@ class AppDataService:
             }
             brager_api = {
                 "accessToken": "",
-                "refreshToken": "",
                 "expiresAt": None
             }
             last_mail_date = {

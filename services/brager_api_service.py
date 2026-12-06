@@ -91,7 +91,7 @@ class BragerApiService:
         self.data_service.save_data_file()
 
     def _fetch_parameters(self, client: BragerApiClient) -> dict:
-        """Fetch parameters and reauthenticate once after HTTP 401.
+        """Fetch parameters and reauthenticate once after HTTP 401 or 403.
 
         :param client: Authenticated Brager API client.
         :return: Raw module parameters.
