@@ -36,7 +36,7 @@ class BragerApiService:
             client.set_access_token(auth_data["accessToken"])
             logger.info("Using persisted BragerOne API access token.")
         else:
-            logger.warning("BragerOne API access token is missing or expired.")
+            logger.info("BragerOne API access token is missing or expired.")
             self._authenticate(client)
 
     def _is_token_valid(self, auth_data: dict | None) -> bool:
