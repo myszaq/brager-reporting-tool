@@ -15,10 +15,8 @@ class BragerApiService:
     TOKEN_EXPIRATION_MARGIN = timedelta(seconds=60)
 
     def __init__(self, email: str, password: str):
-        # self._app_data_service = app_data_service
         self._email = email
         self._password = password
-        # self._mapper = DeviceDataMapper()
 
     def collect_device_data(self) -> DeviceData:
         """Fetch and map device data using an authenticated API session.
