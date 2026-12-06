@@ -23,7 +23,7 @@ class AppDataService:
             brager_api = {
                 "accessToken": "",
                 "refreshToken": "",
-                "expiresAt": "null"
+                "expiresAt": None
             }
             last_mail_date = {
                 ErrorType.READ_DATA_ERROR.value: "",
