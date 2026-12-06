@@ -1,8 +1,13 @@
 import base64
+from datetime import datetime
+from pprint import pprint
 
 import secrets
+from model.device_data import DeviceData
+from services.app_data_service import AppDataService
 from services.brager_api_client import BragerApiClient
-from datetime import datetime
+from services.brager_api_service import BragerApiService
+from services.device_data_mapper import DeviceDataMapper
 
 
 class TestBragerApi:
@@ -38,3 +43,22 @@ class TestBragerApi:
             print("Valve operating mode:", parameters["P6"]["v52"]["value"])
             print("Valve manual setting:", parameters["P6"]["v53"]["value"])
             print("Valve calculated setting:", parameters["P6"]["v130"]["value"])
+
+            device_data = DeviceDataMapper().map(parameters)
+            pprint(device_data)
+
+    def test_collect_device_data(self):
+        email = base64.b64decode(secrets.brager_email).decode("utf-8")
+        password = base64.b64decode(secrets.brager_password).decode("utf-8")
+
+        app_data_service = AppDataService()
+        service = BragerApiService(email, password)
+        device_data = service.collect_device_data()
+
+        assert isinstance(device_data, DeviceData)
+        auth_data = app_data_service.get_brager_api()
+        assert auth_data is not None
+        assert auth_data["accessToken"]
+        assert auth_data["expiresAt"]
+
+        print(device_data)
