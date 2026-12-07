@@ -30,6 +30,7 @@ def parameters():
 
 
 class TestDeviceDataMapper:
+
     def test_normal_work_snapshot(self, mapper, parameters):
         """Check every model field against independently specified values."""
         data = mapper.map(parameters)
