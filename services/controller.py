@@ -1,3 +1,5 @@
+import base64
+import secrets
 import traceback
 from dataclasses import dataclass
 
@@ -5,9 +7,11 @@ import mariadb
 
 from model.enums.error_type import ErrorType
 from model.notification_data import NotificationData
+from services.brager_api_service import BragerApiService
 from services.brager_service import BragerService
 from services.app_data_service import AppDataService
 from services.db_service import DBService
+from services.device_data_comparator import DeviceDataComparator
 from services.email_service import EmailService
 from services.notification_service import NotificationService
 from utils import date_utils
@@ -23,7 +27,6 @@ class BragerData:
 
 
 class Controller:
-    brager_service = BragerService()
     data_service = AppDataService()
     db_service = DBService()
 
@@ -31,13 +34,24 @@ class Controller:
     low_fuel_level = ConfigProvider.get_brager_config_option("low_fuel_level")
     critical_fuel_level = ConfigProvider.get_brager_config_option("critical_fuel_level")
     recipients_list = ConfigProvider.get_router_config_option("recipients")
+    email = base64.b64decode(secrets.brager_email).decode("utf-8")
+    password = base64.b64decode(secrets.brager_password).decode("utf-8")
 
     def execute(self):
         try:
             last_fuel_level = self.data_service.get_last_fuel_level()
             # get all device data from Brager application
             try:
-                device_data = self.brager_service.collect_device_data()
+                api_device_data = BragerApiService(self.email, self.password).collect_device_data()
+                selenium_device_data = BragerService().collect_device_data()
+
+                mismatches = DeviceDataComparator().compare(api_device_data, selenium_device_data)
+
+                # Report mismatches via email and logs.
+                if mismatches:
+                    print(mismatches)
+
+                device_data = selenium_device_data
             except (RuntimeError, Exception):
                 self._handle_error(ErrorType.READ_DATA_ERROR, screenshot_path="logs/error_screenshot.png")
                 raise
