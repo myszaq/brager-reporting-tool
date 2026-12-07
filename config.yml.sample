@@ -10,9 +10,12 @@ BragerApi:
   endpoints:
     login: "/auth/user"
     parameters: "/modules/parameters"
+    modules: "/modules"
   module_id: "ALTRBNVQZ5"
+  group_id: 1234
   connect_timeout: 5
   read_timeout: 10
+  max_data_age: 180
 
 Brager:
   brager_url: "https://one.brager.pl/"
