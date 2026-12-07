@@ -66,6 +66,48 @@ class BragerApiClient:
 
         return parameters
 
+    def fetch_module_connection_status(self) -> bool:
+        """Retrieve the connection status reported by the BragerOne server.
+        This request is diagnostic only and is intentionally not retried.
+
+        :return: True if the server reports the module as connected, False if disconnected.
+        :raises ValueError: If the module or its connection status cannot be identified.
+        """
+        logger.info("Fetching BragerOne module connection status.")
+
+        group_id = ConfigProvider.get_brager_api_config_option("group_id")
+        if type(group_id) is not int or group_id <= 0:
+            raise ValueError("Invalid BragerOne API group_id configuration.")
+
+        response = self._request(
+            "GET",
+            "modules",
+            params={"group_id": group_id}
+        )
+
+        payload = response.json()
+        if not isinstance(payload, dict) or not isinstance(payload.get("data"), list):
+            raise ValueError("Invalid BragerOne modules response.")
+
+        modules = [
+            module for module in payload["data"]
+            if isinstance(module, dict) and module.get("devid") == self._module_id
+        ]
+        if len(modules) != 1:
+            raise ValueError("Expected exactly one matching BragerOne module.")
+
+        module = modules[0]
+        if "connectedAt" not in module:
+            raise ValueError("Missing BragerOne module connectedAt field.")
+
+        connected_at = module["connectedAt"]
+        if connected_at is None:
+            return False
+        if type(connected_at) is not int or connected_at <= 0:
+            raise ValueError("Invalid BragerOne module connectedAt timestamp.")
+
+        return True
+
     def _get_url(self, endpoint: str) -> str:
         return self._base_url + self._endpoints[endpoint]
 
