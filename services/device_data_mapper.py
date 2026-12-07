@@ -26,10 +26,6 @@ MappedValue: TypeAlias = int | float | str
 Decoder: TypeAlias = Callable[[RawValue, Parameters, ParameterSpec], MappedValue]
 
 
-class ParameterValidationError(ValueError):
-    """Indicate missing, invalid or unsupported Brager parameter data."""
-
-
 class DeviceDataMapper:
     """Map Brager API snapshots to the existing BRT data model."""
     MAPPING_PATH = Path(__file__).resolve().parent.parent / "resources" / "brager_parameters_mapping.yml"
@@ -297,3 +293,7 @@ class DeviceDataMapper:
             return self._integer(raw)
 
         return self._integer(self._input(parameters, spec, "calculated_setting"))
+
+
+class ParameterValidationError(ValueError):
+    """Indicate missing, invalid or unsupported Brager parameter data."""
