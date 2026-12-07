@@ -39,7 +39,7 @@ class Controller:
             try:
                 device_data = self.brager_service.collect_device_data()
             except (RuntimeError, Exception):
-                self._handle_error(ErrorType.READ_DATA_ERROR)
+                self._handle_error(ErrorType.READ_DATA_ERROR, screenshot_path="logs/error_screenshot.png")
                 raise
 
             notification_data = NotificationData(
@@ -66,11 +66,11 @@ class Controller:
         except Exception as e:
             logger.error("An error occurred during the execution of the program. Exception: %s", e, exc_info=True)
 
-    def _handle_error(self, error_type: ErrorType):
+    def _handle_error(self, error_type: ErrorType, screenshot_path: str | None = None):
         email_service = EmailService()
         email_service.set_error_type(error_type)
-        if error_type == ErrorType.READ_DATA_ERROR:
-            email_service.set_screenshot_path("logs/error_screenshot.png")
+        if screenshot_path is not None:
+            email_service.set_screenshot_path(screenshot_path)
 
         email_service.set_attachment_path("logs/app_execution.log")
         email_service.set_error_log(traceback.format_exc())
