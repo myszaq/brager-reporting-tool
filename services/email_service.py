@@ -168,10 +168,12 @@ email_template_config = {
     "fallback_message": "Przepraszamy! Ta wiadomość jest w formacie HTML, ale Twój klient pocztowy niestety jego nie obsługuje.",
     "mail_subject": {
         ErrorType.READ_DATA_ERROR: "[BragerOne] Błąd pobierania danych z aplikacji",
-        ErrorType.SAVE_DATA_ERROR: "[BragerOne] Błąd zapisu danych z aplikacji"
+        ErrorType.SAVE_DATA_ERROR: "[BragerOne] Błąd zapisu danych z aplikacji",
+        ErrorType.DATA_COMPARISON_ERROR: "[BragerOne] Błąd porównywania danych API i Selenium"
     },
     "error_info": {
         ErrorType.READ_DATA_ERROR: "Niestety w trakcie ostatniego pobierania danych z aplikacji Brager One wystąpił błąd.",
-        ErrorType.SAVE_DATA_ERROR: "Niestety w trakcie ostatniego zapisu danych do bazy z aplikacji Brager One wystąpił błąd."
+        ErrorType.SAVE_DATA_ERROR: "Niestety w trakcie ostatniego zapisu danych do bazy z aplikacji Brager One wystąpił błąd.",
+        ErrorType.DATA_COMPARISON_ERROR: "Ostatnie porównanie źródeł danych z API i Selenium zakończyło się błędem"
     }
 }
