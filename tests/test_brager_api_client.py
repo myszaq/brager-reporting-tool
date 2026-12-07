@@ -10,6 +10,7 @@ from services.brager_api_client import BragerApiClient
 
 BASE_URL = "https://example.invalid/v1"
 MODULE_ID = "TEST_MODULE"
+GROUP_ID = 1234
 PARAMETERS = {"P4": {"v0": {"value": 65}}}
 AUTH_DATA = {
     "accessToken": "test-access-token",
@@ -56,7 +57,8 @@ class TestBragerApiClient:
         """Create a client using fake endpoint configuration."""
         config = {
             "base_url": BASE_URL,
-            "endpoints": {"login": "/auth/user", "parameters": "/modules/parameters"},
+            "endpoints": {"login": "/auth/user", "parameters": "/modules/parameters", "modules": "/modules"},
+            "group_id": GROUP_ID,
             "module_id": MODULE_ID,
             "connect_timeout": 5,
             "read_timeout": 10
@@ -242,3 +244,97 @@ class TestBragerApiClient:
 
         assert request_mock.call_count == 1
         sleep_mock.assert_not_called()
+
+    @pytest.mark.parametrize("connected_at, expected", [(1796587127, True), (None, False)])
+    def test_fetch_module_connection_status(self, client, request_mock, sleep_mock, connected_at, expected):
+        request_mock.return_value = make_response(200, {
+            "data": [
+                {"devid": "OTHER_MODULE", "connectedAt": 1796587127},
+                {"devid": MODULE_ID, "connectedAt": connected_at}
+            ]
+        })
+
+        assert client.fetch_module_connection_status() is expected
+        request_mock.assert_called_once_with(
+            method="GET", url=BASE_URL + "/modules", timeout=(5, 10),
+            params={"group_id": GROUP_ID}
+        )
+        sleep_mock.assert_not_called()
+
+    @pytest.mark.parametrize("payload", [
+        {},
+        {"data": None},
+        {"data": {}},
+        {"data": []},
+        {"data": [{"devid": "OTHER_MODULE", "connectedAt": None}]},
+        {"data": [{"devid": MODULE_ID}]},
+        {"data": [{"devid": MODULE_ID, "connectedAt": None},
+                  {"devid": MODULE_ID, "connectedAt": 1796587127}]}
+    ])
+    def test_fetch_module_status_rejects_invalid_response(self, client, request_mock, sleep_mock, payload):
+        request_mock.return_value = make_response(200, payload)
+
+        with pytest.raises(ValueError):
+            client.fetch_module_connection_status()
+
+        request_mock.assert_called_once()
+        sleep_mock.assert_not_called()
+
+    @pytest.mark.parametrize("connected_at", [0, -1, True, False, "1796587127", 1796587127.0, {}])
+    def test_fetch_module_status_rejects_invalid_timestamp(self, client, request_mock, sleep_mock, connected_at):
+        request_mock.return_value = make_response(200, {
+            "data": [{"devid": MODULE_ID, "connectedAt": connected_at}]
+        })
+
+        with pytest.raises(ValueError, match="connectedAt"):
+            client.fetch_module_connection_status()
+
+        request_mock.assert_called_once()
+        sleep_mock.assert_not_called()
+
+    @pytest.mark.parametrize("error_type", TRANSPORT_ERRORS + (SSLError,))
+    def test_fetch_module_status_does_not_retry_transport_error(self, client, request_mock, sleep_mock, error_type):
+        error = error_type("diagnostic request failed")
+        request_mock.side_effect = error
+
+        with pytest.raises(error_type) as exc_info:
+            client.fetch_module_connection_status()
+
+        assert exc_info.value is error
+        request_mock.assert_called_once()
+        sleep_mock.assert_not_called()
+
+    @pytest.mark.parametrize("status_code", (401, 403, 429) + TRANSIENT_STATUSES)
+    def test_fetch_module_status_does_not_retry_http_error(self, client, request_mock, sleep_mock, status_code):
+        response = make_response(status_code)
+        request_mock.return_value = response
+
+        with pytest.raises(HTTPError) as exc_info:
+            client.fetch_module_connection_status()
+
+        assert exc_info.value.response is response
+        request_mock.assert_called_once()
+        sleep_mock.assert_not_called()
+
+    def test_fetch_module_status_does_not_retry_invalid_json(self, client, request_mock, sleep_mock):
+        response = make_response(200)
+        response._content = b"not JSON"
+        request_mock.return_value = response
+
+        with pytest.raises(JSONDecodeError):
+            client.fetch_module_connection_status()
+
+        request_mock.assert_called_once()
+        sleep_mock.assert_not_called()
+
+    @pytest.mark.parametrize("group_id", [None, 0, -1, True, "1234"])
+    def test_fetch_module_status_rejects_invalid_group_id(self, client, request_mock, monkeypatch, group_id):
+        monkeypatch.setattr(
+            brager_api_client.ConfigProvider, "get_brager_api_config_option",
+            lambda _name: group_id
+        )
+
+        with pytest.raises(ValueError, match="group_id"):
+            client.fetch_module_connection_status()
+
+        request_mock.assert_not_called()
