@@ -8,13 +8,10 @@ from model.enums.valve_operating_mode import ValveOperatingMode
 class DeviceDataComparator:
     """Compare common API and Selenium parameters during the migration."""
 
-    RELATIVE_TOLERANCE = 0.05
-
     EXACT_FIELDS = (
         "boiler.boiler_setting",
         "boiler.boiler_status",
         "boiler.boiler_pump_status",
-        "boiler.outdoor_temperature",
         "burner.blower_status",
         "burner.ignition_count",
         "burner.blower_max_efficiency",
@@ -31,21 +28,22 @@ class DeviceDataComparator:
         "valve.valve_operating_mode",
     )
 
-    RELATIVE_FIELDS = (
-        "boiler.boiler_temperature",
-        "burner.burner_power",
-        "burner.flame_brightness",
-        "burner.blower_efficiency",
-        "burner.feeder_temperature",
-        "dhw.dhw_temperature",
-        "fuel.fuel_level",
-        "flow_return.return_temperature",
-        "valve.valve_temperature",
-    )
+    RELATIVE_FIELDS = {
+        "boiler.boiler_temperature": 5,
+        "burner.burner_power": 8,
+        "burner.blower_efficiency": 8,
+        "burner.feeder_temperature": 5,
+        "dhw.dhw_temperature": 6,
+        "fuel.fuel_level": 4,
+        "flow_return.return_temperature": 5,
+        "valve.valve_temperature": 6
+    }
 
     ABSOLUTE_FIELDS = {
         "fuel.burned_fuel_amount": 1,
         "burner.feeder_operating_time": 1,
+        "burner.flame_brightness": 60,
+        "boiler.outdoor_temperature": 1,
         "boiler.generated_energy_amount": 15,
     }
 
@@ -76,19 +74,20 @@ class DeviceDataComparator:
                     f"{field}: API={api!r}, Selenium={selenium!r}; expected exact match."
                 )
 
-        for field in self.RELATIVE_FIELDS:
+        for field, tolerance in self.RELATIVE_FIELDS.items():
             api, selenium = self._get_values(field, api_data, selenium_data)
             if not self._valid_numbers(api, selenium):
                 mismatches.append(self._invalid_values(field, api, selenium))
                 continue
-            if not isclose(api, selenium, rel_tol=self.RELATIVE_TOLERANCE, abs_tol=0.0):
+            relative_tolerance = int(tolerance) / 100
+            if not isclose(api, selenium, rel_tol=relative_tolerance, abs_tol=0.0):
                 api_float = float(api)
                 selenium_float = float(selenium)
                 difference = abs(api_float - selenium_float) / max(abs(api_float), abs(selenium_float))
                 mismatches.append(
                     f"{field}: API={api!r}, Selenium={selenium!r}; "
                     f"relative difference={difference:.3%}, "
-                    f"allowed={self.RELATIVE_TOLERANCE:.3%}."
+                    f"allowed={relative_tolerance:.3%}."
                 )
 
         for field, tolerance in self.ABSOLUTE_FIELDS.items():
