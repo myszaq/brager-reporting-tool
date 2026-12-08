@@ -181,6 +181,6 @@ email_template_config = {
     "error_info": {
         ErrorType.READ_DATA_ERROR: "Niestety w trakcie ostatniego pobierania danych z aplikacji Brager One wystąpił błąd.",
         ErrorType.SAVE_DATA_ERROR: "Niestety w trakcie ostatniego zapisu danych do bazy z aplikacji Brager One wystąpił błąd.",
-        ErrorType.DATA_COMPARISON_ERROR: "Ostatnie porównanie źródeł danych z API i Selenium zakończyło się błędem"
+        ErrorType.DATA_COMPARISON_ERROR: "Ostatnie porównanie źródeł danych z API i Selenium zakończyło się błędem."
     }
 }
