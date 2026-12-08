@@ -3,6 +3,7 @@ import smtplib
 from email.headerregistry import Address
 from email.message import EmailMessage
 from email.utils import make_msgid
+from html import escape
 from pathlib import Path
 from smtplib import SMTPException
 
@@ -55,10 +56,11 @@ class EmailService:
         try:
             for recipient in self.recipients_list:
                 self._send_email_helper(recipient)
-            self.data_service.set_last_mail_date(date_utils.get_current_datetime(), self._error_type)
-            self.data_service.save_data_file()
+            if self._error_type != ErrorType.DATA_COMPARISON_ERROR:
+                self.data_service.set_last_mail_date(date_utils.get_current_datetime(), self._error_type)
+                self.data_service.save_data_file()
         except Exception as e:
-            logger.error("Sending notification email failed!", e, exc_info=True)
+            logger.error("Sending notification email failed! Exception: %s", e, exc_info=True)
             pass
 
     # send actual email via smtplib
@@ -71,26 +73,28 @@ class EmailService:
         msg["Subject"] = email_template_config["mail_subject"][self._error_type]
         msg.set_content(email_template_config["fallback_message"])
 
+        if self._screenshot_path is not None and not Path(self._screenshot_path).is_file():
+            logger.warning("Error screenshot is unavailable; sending email without it.")
+            self._screenshot_path = None
+
         image_cid = make_msgid(domain="brager.com")
         html_content = self._build_html_content(recipient, image_cid)
         msg.add_alternative(html_content, subtype="html")
         html_part = msg.get_body(preferencelist=("html",))
 
-        attachment_path = Path(self._attachment_path)
-        mime_type = "application/octet-stream"
-        maintype, subtype = mime_type.split("/", 1)
-
-        # prepare attachment with error log file
-        try:
-            with open(attachment_path, "rb") as f:
-                msg.add_attachment(
-                    f.read(),
-                    maintype=maintype,
-                    subtype=subtype,
-                    filename=attachment_path.name
-                )
-        except OSError as e:
-            logger.error("Could not read attachment file! Exception: %s", e, exc_info=True)
+        # Comparison reports contain all diagnostics in the email body.
+        if self._attachment_path is not None:
+            attachment_path = Path(self._attachment_path)
+            try:
+                with open(attachment_path, "rb") as f:
+                    msg.add_attachment(
+                        f.read(),
+                        maintype="application",
+                        subtype="octet-stream",
+                        filename=attachment_path.name
+                    )
+            except OSError as e:
+                logger.error("Could not read attachment file! Exception: %s", e, exc_info=True)
 
         # open error screenshot file and embed it into html content
         if self._screenshot_path is not None:
@@ -115,7 +119,7 @@ class EmailService:
         smtp_password = base64.b64decode(secrets.smtp_password).decode("utf-8")
         # send actual email
         try:
-            mailserver = smtplib.SMTP(self.smtp_host, self.smtp_port)
+            mailserver = smtplib.SMTP(self.smtp_host, self.smtp_port, timeout=15)
             mailserver.ehlo()
             mailserver.starttls()
             mailserver.login(smtp_username, smtp_password)
@@ -128,6 +132,9 @@ class EmailService:
         logger.info("Notification email has been successfully sent.")
 
     def _should_send_email(self) -> bool:
+        if self._error_type == ErrorType.DATA_COMPARISON_ERROR:
+            return True
+
         last_mail_date = self.data_service.get_last_mail_date(self._error_type)
         if not last_mail_date:
             return True
@@ -157,7 +164,7 @@ class EmailService:
 
         html_content = html_content.replace("${user_name}", recipient["hello_name"])
         html_content = html_content.replace("${error_info}", email_template_config["error_info"][self._error_type])
-        html_content = html_content.replace("${log_message}", self._error_log)
+        html_content = html_content.replace("${log_message}", escape(self._error_log))
         html_content = html_content.replace("${error_screenshot_src}", f"cid:{image_cid[1:-1]}")
         html_content = html_content.replace("${img_display_style}", "block" if self._screenshot_path is not None else "none")
 
