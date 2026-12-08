@@ -79,7 +79,7 @@ class DeviceDataComparator:
             if not self._valid_numbers(api, selenium):
                 mismatches.append(self._invalid_values(field, api, selenium))
                 continue
-            relative_tolerance = int(tolerance) / 100
+            relative_tolerance = tolerance / 100
             if not isclose(api, selenium, rel_tol=relative_tolerance, abs_tol=0.0):
                 api_float = float(api)
                 selenium_float = float(selenium)
