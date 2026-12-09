@@ -65,7 +65,7 @@ class Controller:
             selenium_finished_at = datetime.now()
 
             # The primary source is deliberately selected in code, not in config.yml.
-            device_data = selenium_device_data
+            device_data = api_device_data
             if api_device_data is not None and selenium_device_data is not None:
                 try:
                     mismatches = DeviceDataComparator().compare(api_device_data, selenium_device_data)
