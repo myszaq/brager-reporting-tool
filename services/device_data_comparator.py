@@ -30,19 +30,19 @@ class DeviceDataComparator:
 
     RELATIVE_FIELDS = {
         "boiler.boiler_temperature": 5,
-        "burner.burner_power": 8,
-        "burner.blower_efficiency": 8,
-        "burner.feeder_temperature": 5,
+        "burner.burner_power": 15,
+        "burner.blower_efficiency": 15,
+        "burner.feeder_temperature": 12,
         "dhw.dhw_temperature": 6,
         "fuel.fuel_level": 4,
-        "flow_return.return_temperature": 5,
-        "valve.valve_temperature": 6
+        "flow_return.return_temperature": 12,
+        "valve.valve_temperature": 8
     }
 
     ABSOLUTE_FIELDS = {
         "fuel.burned_fuel_amount": 1,
         "burner.feeder_operating_time": 1,
-        "burner.flame_brightness": 60,
+        "burner.flame_brightness": 70,
         "boiler.outdoor_temperature": 1,
         "boiler.generated_energy_amount": 15,
     }
