@@ -1,24 +1,25 @@
 import base64
-import secrets
 import traceback
 from dataclasses import asdict, dataclass
-from datetime import datetime, timezone
+from datetime import datetime
 from pprint import pformat
 
 import mariadb
 
+import secrets
 from model.device_data import DeviceData
 from model.enums.error_type import ErrorType
 from model.notification_data import NotificationData
+from services.app_data_service import AppDataService
 from services.brager_api_service import BragerApiService
 from services.brager_service import BragerService
-from services.app_data_service import AppDataService
 from services.db_service import DBService
 from services.device_data_comparator import DeviceDataComparator
 from services.email_service import EmailService
 from services.notification_service import NotificationService
 from utils import date_utils
 from utils.config_provider import ConfigProvider
+from utils.date_utils import SQL_DATETIME_FORMAT
 from utils.logger import logger
 
 
@@ -46,22 +47,22 @@ class Controller:
             last_fuel_level = self.data_service.get_last_fuel_level()
             # Collect both sources independently during the migration experiment.
             api_device_data = None
-            api_started_at = datetime.now(timezone.utc)
+            api_started_at = datetime.now()
             try:
                 api_device_data = BragerApiService(self.email, self.password).collect_device_data()
             except Exception:
                 logger.exception("API data collection failed.")
                 self._handle_error(ErrorType.READ_DATA_ERROR)
-            api_finished_at = datetime.now(timezone.utc)
+            api_finished_at = datetime.now()
 
             selenium_device_data = None
-            selenium_started_at = datetime.now(timezone.utc)
+            selenium_started_at = datetime.now()
             try:
                 selenium_device_data = BragerService().collect_device_data()
             except Exception:
                 logger.exception("Selenium data collection failed.")
                 self._handle_error(ErrorType.READ_DATA_ERROR, screenshot_path="logs/error_screenshot.png")
-            selenium_finished_at = datetime.now(timezone.utc)
+            selenium_finished_at = datetime.now()
 
             # The primary source is deliberately selected in code, not in config.yml.
             device_data = selenium_device_data
@@ -117,8 +118,8 @@ class Controller:
         differences = "\n".join(f"- {mismatch}" for mismatch in mismatches)
         report = (
             f"Device data comparison: {len(mismatches)} mismatch(es).\n\n"
-            f"API collection (UTC): {api_started_at.isoformat()} - {api_finished_at.isoformat()}\n"
-            f"Selenium collection (UTC): {selenium_started_at.isoformat()} - {selenium_finished_at.isoformat()}\n\n"
+            f"API collection: {api_started_at.strftime(SQL_DATETIME_FORMAT)} - {api_finished_at.strftime(SQL_DATETIME_FORMAT)}\n"
+            f"Selenium collection: {selenium_started_at.strftime(SQL_DATETIME_FORMAT)} - {selenium_finished_at.strftime(SQL_DATETIME_FORMAT)}\n\n"
             f"Mismatches:\n{differences}\n\n"
             f"API DeviceData:\n{pformat(asdict(api_data), sort_dicts=False)}\n\n"
             f"Selenium DeviceData:\n{pformat(asdict(selenium_data), sort_dicts=False)}"
