@@ -33,10 +33,19 @@ def api_data():
             ignition_count=2951, max_burner_power=27.5, feeder_temperature=42.0,
             feeder_operating_time=57073
         ),
-        dhw=DHWData(46.5, 45, ComponentStatus.OFF, DHWOperatingMode.WINTER, 5),
-        fuel=FuelData(28, 10332, 56.4, 10.1, 5.0),
-        flow_return=ReturnData(58.0, ComponentStatus.ON),
-        valve=ValveData(37.0, 36, ComponentStatus.ON, ValveOperatingMode.WEATHER_RADIATOR)
+        dhw=DHWData(
+            dhw_temperature=46.5, dhw_setting=45, dhw_pump_status=ComponentStatus.OFF,
+            dhw_operating_mode=DHWOperatingMode.WINTER, dhw_hysteresis=5
+        ),
+        fuel=FuelData(
+            fuel_level=28, burned_fuel_amount=10332, burned_fuel_in_24h=56.4,
+            feeder_efficiency=10.1, fuel_caloric_value=5.0
+        ),
+        flow_return=ReturnData(return_temperature=58.0, return_pump_status=ComponentStatus.ON),
+        valve=ValveData(
+            valve_temperature=37.0, valve_setting=36, valve_pump_status=ComponentStatus.ON,
+            valve_operating_mode=ValveOperatingMode.WEATHER_RADIATOR
+        )
     )
 
 
@@ -102,10 +111,10 @@ class TestDeviceDataComparator:
         assert len(result) == 1
         assert "valve.valve_operating_mode" in result[0]
 
-    @pytest.mark.parametrize("value, matches", [(96, True), (95, True), (94, False)])
+    @pytest.mark.parametrize("value, matches", [(63, True), (62, True), (61, False)])
     def test_relative_tolerance(self, api_data, value, matches):
         selenium = deepcopy(api_data)
-        selenium.burner.flame_brightness = value
+        selenium.boiler.boiler_temperature = value
         comparator = DeviceDataComparator()
         assert (comparator.compare(api_data, selenium) == []) is matches
         assert (comparator.compare(selenium, api_data) == []) is matches
@@ -135,12 +144,12 @@ class TestDeviceDataComparator:
     def test_all_mismatches_are_reported(self, api_data):
         selenium = deepcopy(api_data)
         selenium.boiler.boiler_setting = 71
-        selenium.burner.flame_brightness = 90
+        selenium.dhw.dhw_temperature = 42
         selenium.fuel.burned_fuel_amount += 2
         result = DeviceDataComparator().compare(api_data, selenium)
         assert len(result) == 3
         assert any("boiler.boiler_setting" in message for message in result)
-        assert any("burner.flame_brightness" in message for message in result)
+        assert any("dhw.dhw_temperature" in message for message in result)
         assert any("fuel.burned_fuel_amount" in message for message in result)
 
     @pytest.mark.parametrize("path", [
