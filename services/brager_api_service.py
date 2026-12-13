@@ -7,6 +7,7 @@ from services.app_data_service import AppDataService
 from services.brager_api_client import BragerApiClient
 from services.device_data_mapper import DeviceDataMapper, ParameterValidationError
 from utils.config_provider import ConfigProvider
+from utils.date_utils import SQL_DATETIME_FORMAT
 from utils.logger import logger
 
 
@@ -154,7 +155,7 @@ class BragerApiService:
         if data_age > self._max_data_age:
             module_status = self._get_module_status(client)
             message = (
-                f"Stale BragerOne data: P4.v0.updatedAt={updated_at.isoformat()}, "
+                f"Stale BragerOne data: P4.v0.updatedAt={updated_at.astimezone().strftime(SQL_DATETIME_FORMAT)}, "
                 f"age={data_age:.3f}s, limit={self._max_data_age}s. "
                 f"Module status reported by BragerOne: {module_status}."
             )

@@ -18,9 +18,6 @@ BragerApi:
   max_data_age: 180
 
 Brager:
-  brager_url: "https://one.brager.pl/"
-  user_object: "Dom"
-  module_name: "Piec"
   low_fuel_level: 25
   critical_fuel_level: 15
   notification_time_interval: 4
