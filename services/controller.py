@@ -1,6 +1,5 @@
 import base64
 import traceback
-from dataclasses import dataclass
 
 import mariadb
 
@@ -15,13 +14,6 @@ from services.notification_service import NotificationService
 from utils import date_utils
 from utils.config_provider import ConfigProvider
 from utils.logger import logger
-
-
-@dataclass
-class BragerData:
-    fuel_level: int
-    boiler_status: str
-    boiler_temperature: str
 
 
 class Controller:
@@ -41,8 +33,8 @@ class Controller:
             # get all device data from Brager application
             try:
                 device_data = BragerApiService(self.email, self.password).collect_device_data()
-            except (RuntimeError, Exception):
-                self._handle_error(ErrorType.READ_DATA_ERROR, screenshot_path="logs/error_screenshot.png")
+            except Exception:
+                self._handle_error(ErrorType.READ_DATA_ERROR)
                 raise
 
             notification_data = NotificationData(
