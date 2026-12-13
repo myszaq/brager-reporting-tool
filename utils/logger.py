@@ -25,4 +25,4 @@ with open(config_file_path, "rt") as file:
         print("Could not load logger configuration file!", e)
 
 # create logger
-logger = logging.getLogger("bragerNotifier")
+logger = logging.getLogger("bragerReporting")
