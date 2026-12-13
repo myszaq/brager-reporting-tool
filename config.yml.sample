@@ -5,10 +5,19 @@ Browser:
   driver_path: "C:\\{path_to_chromedriver}\\chromedriver.exe"
   binary_path: "C:\\Program Files\\Mozilla Firefox\\firefox.exe"
 
+BragerApi:
+  base_url: "https://io.brager.pl/v1"
+  endpoints:
+    login: "/auth/user"
+    parameters: "/modules/parameters"
+    modules: "/modules"
+  module_id: "ALTRBNVQZ5"
+  group_id: 1234
+  connect_timeout: 5
+  read_timeout: 10
+  max_data_age: 180
+
 Brager:
-  brager_url: "https://one.brager.pl/"
-  user_object: "Dom"
-  module_name: "Piec"
   low_fuel_level: 25
   critical_fuel_level: 15
   notification_time_interval: 4

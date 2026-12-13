@@ -13,5 +13,6 @@ pytest>=9.0.2,<10.0
 # Linux / Raspberry Pi only
 sbvirtualdisplay==1.4.0; sys_platform == "linux"
 
-# Typing
+# API handling
+requests
 typing-extensions

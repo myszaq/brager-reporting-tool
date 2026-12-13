@@ -81,7 +81,6 @@ class EmailService:
         msg.add_alternative(html_content, subtype="html")
         html_part = msg.get_body(preferencelist=("html",))
 
-        # Comparison reports contain all diagnostics in the email body.
         if self._attachment_path is not None:
             attachment_path = Path(self._attachment_path)
             try:
