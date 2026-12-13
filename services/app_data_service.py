@@ -15,11 +15,6 @@ class AppDataService:
             self._read_data_file()
         else:
             # create template for output json without any data
-            browser_storage = {
-                "selectedObjectId": 0,
-                "accessToken": "",
-                "refreshToken": ""
-            }
             brager_api = {
                 "accessToken": "",
                 "expiresAt": None
@@ -35,7 +30,6 @@ class AppDataService:
                 "last_notification_type": FuelNotificationType.OK_FUEL.value,
                 "last_fuel_level": 0,
                 "fuel_refill_dates": [],
-                "browser_storage": browser_storage,
                 "brager_api": brager_api
             }
             self.save_data_file()
@@ -85,14 +79,6 @@ class AppDataService:
 
     def set_last_fuel_level(self, last_fuel_level: int):
         AppDataService.data_dict["last_fuel_level"] = last_fuel_level
-
-    def get_browser_storage(self) -> dict | None:
-        if "browser_storage" in AppDataService.data_dict:
-            return AppDataService.data_dict["browser_storage"]
-        return None
-
-    def set_browser_storage(self, browser_storage: dict):
-        AppDataService.data_dict["browser_storage"] = browser_storage
 
     def get_brager_api(self) -> dict | None:
         if "brager_api" in AppDataService.data_dict:
