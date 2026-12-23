@@ -16,3 +16,4 @@ sbvirtualdisplay==1.4.0; sys_platform == "linux"
 # API handling
 requests
 typing-extensions
+huawei-lte-api>=3.2.2
