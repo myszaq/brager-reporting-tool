@@ -5,7 +5,7 @@ from datetime import datetime
 import mariadb
 from mariadb import Connection, Cursor
 
-import secrets
+import credentials
 from model.boiler_data import BoilerData
 from model.burner_data import BurnerData
 from model.device_data import DeviceData
@@ -21,8 +21,8 @@ class DBService:
     db_name = ConfigProvider.get_database_config_option("db_name")
     db_host = ConfigProvider.get_database_config_option("db_host")
     db_port = ConfigProvider.get_database_config_option("db_port")
-    db_user = base64.b64decode(secrets.db_user).decode("utf-8")
-    db_password = base64.b64decode(secrets.db_password).decode("utf-8")
+    db_user = base64.b64decode(credentials.db_user).decode("utf-8")
+    db_password = base64.b64decode(credentials.db_password).decode("utf-8")
 
     @property
     def conn(self) -> Connection:

@@ -5,7 +5,7 @@
 /.venv/
 __pycache__
 /logs/*
-secrets.py
+credentials.py
 config.yml
 /data/persistence.json
 /tests/logs/app_execution.log

@@ -7,7 +7,7 @@ from html import escape
 from pathlib import Path
 from smtplib import SMTPException
 
-import secrets
+import credentials
 from model.enums.error_type import ErrorType
 from services.app_data_service import AppDataService
 from utils import date_utils
@@ -113,8 +113,8 @@ class EmailService:
                 logger.error("Could not read screenshot file! Exception: %s", e, exc_info=True)
                 raise
 
-        smtp_username = base64.b64decode(secrets.smtp_username).decode("utf-8")
-        smtp_password = base64.b64decode(secrets.smtp_password).decode("utf-8")
+        smtp_username = base64.b64decode(credentials.smtp_username).decode("utf-8")
+        smtp_password = base64.b64decode(credentials.smtp_password).decode("utf-8")
         # send actual email
         try:
             mailserver = smtplib.SMTP(self.smtp_host, self.smtp_port, timeout=15)

@@ -2,7 +2,7 @@ import base64
 from datetime import datetime
 from pprint import pprint
 
-import secrets
+import credentials
 from model.device_data import DeviceData
 from services.app_data_service import AppDataService
 from services.brager_api_client import BragerApiClient
@@ -13,8 +13,8 @@ from services.device_data_mapper import DeviceDataMapper
 class TestBragerApi:
 
     def test_fetch_parameters(self):
-        email = base64.b64decode(secrets.brager_email).decode("utf-8")
-        password = base64.b64decode(secrets.brager_password).decode("utf-8")
+        email = base64.b64decode(credentials.brager_email).decode("utf-8")
+        password = base64.b64decode(credentials.brager_password).decode("utf-8")
 
         with BragerApiClient() as client:
             auth_data = client.login(email, password)
@@ -48,8 +48,8 @@ class TestBragerApi:
             pprint(device_data)
 
     def test_collect_device_data(self):
-        email = base64.b64decode(secrets.brager_email).decode("utf-8")
-        password = base64.b64decode(secrets.brager_password).decode("utf-8")
+        email = base64.b64decode(credentials.brager_email).decode("utf-8")
+        password = base64.b64decode(credentials.brager_password).decode("utf-8")
 
         app_data_service = AppDataService()
         service = BragerApiService(email, password)

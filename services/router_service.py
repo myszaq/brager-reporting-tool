@@ -1,6 +1,6 @@
 import base64
 
-import secrets
+import credentials
 from page_objects.router.dashboard_page import DashboardPage
 from page_objects.router.login_page import LoginPage
 from page_objects.router.sms_page import SmsPage
@@ -11,7 +11,7 @@ from utils.logger import logger
 
 class RouterService:
     page_url = ConfigProvider.get_router_config_option("router_url")
-    password = base64.b64decode(secrets.router_password).decode("utf-8")
+    password = base64.b64decode(credentials.router_password).decode("utf-8")
 
     def __init__(self):
         self._login_page = None

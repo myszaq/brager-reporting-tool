@@ -3,7 +3,7 @@ import traceback
 
 import mariadb
 
-import secrets
+import credentials
 from model.enums.error_type import ErrorType
 from model.notification_data import NotificationData
 from services.app_data_service import AppDataService
@@ -24,8 +24,8 @@ class Controller:
     low_fuel_level = ConfigProvider.get_brager_config_option("low_fuel_level")
     critical_fuel_level = ConfigProvider.get_brager_config_option("critical_fuel_level")
     recipients_list = ConfigProvider.get_router_config_option("recipients")
-    email = base64.b64decode(secrets.brager_email).decode("utf-8")
-    password = base64.b64decode(secrets.brager_password).decode("utf-8")
+    email = base64.b64decode(credentials.brager_email).decode("utf-8")
+    password = base64.b64decode(credentials.brager_password).decode("utf-8")
 
     def execute(self):
         try:
