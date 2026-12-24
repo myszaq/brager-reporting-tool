@@ -25,6 +25,8 @@ loggers:
   requests:
     level: DEBUG
     handlers: [file]
+  huawei_lte_api:
+    level: WARNING
 root:
   level: DEBUG
   handlers: [console]
