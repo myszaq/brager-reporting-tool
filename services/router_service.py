@@ -14,7 +14,6 @@ from huawei_lte_api.exceptions import ResponseErrorException
 import credentials
 from utils.config_provider import ConfigProvider
 from utils.logger import logger
-from utils.utils import normalize_phone
 
 
 class SmsStatus(StrEnum):
@@ -32,9 +31,8 @@ class RouterService:
     def __init__(self):
         self._cleanup_checked = False
 
-    def send_message(self, phone_number: str,  message: str) -> SmsStatus:
+    def send_message(self, phone_number: str, message: str) -> SmsStatus:
         """Submit once. A router failure does not rule out actual delivery."""
-        phone = normalize_phone(phone_number)
         url = ConfigProvider.get_router_config_option("router_url")
         result = SmsStatus.UNKNOWN
         stage = "login"
@@ -50,25 +48,26 @@ class RouterService:
                     self._cleanup_checked = True
                 stage = "submission"
 
-                response = sms.send_sms([phone], message, text_mode=TextModeEnum.UCS2)
+                response = sms.send_sms([phone_number], message, text_mode=TextModeEnum.UCS2)
                 if response == ResponseEnum.OK.value:
                     stage = "status"
-                    result = self._wait_for_status(sms, connection, phone)
+                    result = self._wait_for_status(sms, connection, phone_number)
                 else:
                     result = SmsStatus.FAILED
                 stage = "logout"
         except ResponseErrorException as exc:
-            logger.warning("An error message occurred while trying to send the sms: %s error for ***%s (code %s): %s", stage, phone[-3:],
+            logger.warning("An error message occurred while trying to send the sms: %s error for ***%s (code %s): %s", stage,
+                           phone_number[-3:],
                            exc.code, exc)
         except Exception as exc:
             # do not log request data, credentials or message contents
-            logger.warning("An error message occurred while trying to send the sms: %s error for ***%s (%s)", stage, phone[-3:],
+            logger.warning("An error message occurred while trying to send the sms: %s error for ***%s (%s)", stage, phone_number[-3:],
                            type(exc).__name__)
 
         if result == SmsStatus.SUCCESS:
-            logger.info("SMS was sent successfully to phone number: ***%s. Status: %s", phone[-3:], result.value)
+            logger.info("SMS was sent successfully to phone number: ***%s. Status: %s", phone_number[-3:], result.value)
         else:
-            logger.warning("Could not confirm SMS submission to phone number: ***%s. Status: %s", phone[-3:], result.value)
+            logger.warning("Could not confirm SMS submission to phone number: ***%s. Status: %s", phone_number[-3:], result.value)
         return result
 
     def _wait_for_status(self, sms: Sms, connection: Connection, phone: str) -> SmsStatus:
@@ -80,9 +79,9 @@ class RouterService:
                 if time.monotonic() >= deadline:
                     break
                 # CurIndex can reach TotalCount while the SMS is still pending
-                if normalize_phone(status.get("FailPhone") or "") == phone:
+                if status.get("FailPhone", "") == phone:
                     return SmsStatus.FAILED
-                if normalize_phone(status.get("SucPhone") or "") == phone:
+                if status.get("SucPhone", "") == phone:
                     return SmsStatus.SUCCESS
                 time.sleep(max(0, min(self.POLL_INTERVAL, deadline - time.monotonic())))
 
@@ -115,9 +114,7 @@ class RouterService:
             elif not drafts_count:
                 return
 
-            recipients = {
-                normalize_phone(r["phone_number"]) for r in ConfigProvider.get_router_config_option("recipients")
-            }
+            recipients = {r["phone_number"] for r in ConfigProvider.get_router_config_option("recipients")}
             cutoff = datetime.now() - timedelta(days=days)
             # collect IDs first - deleting while paging would shift later pages
             delete_candidates = set()
@@ -125,8 +122,8 @@ class RouterService:
             for box, size in boxes:
                 for entry in self._list_sms(sms, box, size):
                     if box == BoxTypeEnum.LOCAL_SENT:
-                        phone = normalize_phone(entry.get("Phone") or "")
-                        if not phone or phone not in recipients:
+                        phone_number = entry.get("Phone", "")
+                        if not phone_number or phone_number not in recipients:
                             continue
 
                         try:
