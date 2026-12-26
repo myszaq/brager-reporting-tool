@@ -21,7 +21,7 @@ class TestRouter:
             client = Client(connection)
             recipient = ConfigProvider.get_router_config_option("recipients")[0]
 
-            message = "Hi %s! This is test message from BragerReportingTool.".format(recipient["name"])
+            message = "Hi {0}! This is test message from BragerReportingTool.".format(recipient["name"])
             response = client.sms.send_sms([recipient["phone_number"]], message, text_mode=TextModeEnum.UCS2)
 
             print(response)
