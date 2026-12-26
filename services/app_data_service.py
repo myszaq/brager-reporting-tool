@@ -28,6 +28,7 @@ class AppDataService:
                 "last_sms_date": "",
                 "last_mail_date": last_mail_date,
                 "last_notification_type": FuelNotificationType.OK_FUEL.value,
+                "feeder_alert_active": False,
                 "last_fuel_level": 0,
                 "fuel_refill_dates": [],
                 "brager_api": brager_api
@@ -47,6 +48,12 @@ class AppDataService:
 
     def set_last_read_date(self, last_read_date: str):
         AppDataService.data_dict["last_read_date"] = last_read_date
+
+    def is_feeder_alert_active(self) -> bool:
+        return AppDataService.data_dict.get("feeder_alert_active", False)
+
+    def set_feeder_alert_active(self, active: bool):
+        AppDataService.data_dict["feeder_alert_active"] = active
 
     def get_last_sms_date(self) -> str | None:
         if "last_sms_date" in AppDataService.data_dict:
