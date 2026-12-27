@@ -20,8 +20,8 @@ class ConfigProvider:
         return ConfigProvider._get_config_option("BragerApi", option_name)
 
     @staticmethod
-    def get_brager_config_option(option_name: str) -> Any:
-        return ConfigProvider._get_config_option("Brager", option_name)
+    def get_notification_config_option(option_name: str) -> Any:
+        return ConfigProvider._get_config_option("Notification", option_name)
 
     @staticmethod
     def get_router_config_option(option_name: str) -> Any:
