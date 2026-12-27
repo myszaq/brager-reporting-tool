@@ -15,6 +15,10 @@ class AppDataService:
             self._read_data_file()
         else:
             # create template for output json without any data
+            last_sms_date = {
+                "fuel_notification": "",
+                "feeder_notification": ""
+            }
             brager_api = {
                 "accessToken": "",
                 "expiresAt": None
@@ -25,10 +29,9 @@ class AppDataService:
             }
             AppDataService.data_dict = {
                 "last_read_date": "",
-                "last_sms_date": "",
+                "last_sms_date": last_sms_date,
                 "last_mail_date": last_mail_date,
                 "last_notification_type": FuelNotificationType.OK_FUEL.value,
-                "feeder_alert_active": False,
                 "last_fuel_level": 0,
                 "fuel_refill_dates": [],
                 "brager_api": brager_api
@@ -49,19 +52,21 @@ class AppDataService:
     def set_last_read_date(self, last_read_date: str):
         AppDataService.data_dict["last_read_date"] = last_read_date
 
-    def is_feeder_alert_active(self) -> bool:
-        return AppDataService.data_dict.get("feeder_alert_active", False)
-
-    def set_feeder_alert_active(self, active: bool):
-        AppDataService.data_dict["feeder_alert_active"] = active
-
-    def get_last_sms_date(self) -> str | None:
+    def get_last_fuel_notification_sms_date(self) -> str | None:
         if "last_sms_date" in AppDataService.data_dict:
-            return AppDataService.data_dict["last_sms_date"]
+            return AppDataService.data_dict["last_sms_date"]["fuel_notification"]
         return None
 
-    def set_last_sms_date(self, last_sms_date: str):
-        AppDataService.data_dict["last_sms_date"] = last_sms_date
+    def set_last_fuel_notification_sms_date(self, last_sms_date: str):
+        AppDataService.data_dict["last_sms_date"]["fuel_notification"] = last_sms_date
+
+    def get_last_feeder_notification_sms_date(self) -> str | None:
+        if "last_sms_date" in AppDataService.data_dict:
+            return AppDataService.data_dict["last_sms_date"]["feeder_notification"]
+        return None
+
+    def set_last_feeder_notification_sms_date(self, last_sms_date: str):
+        AppDataService.data_dict["last_sms_date"]["feeder_notification"] = last_sms_date
 
     def get_last_notification_type(self) -> FuelNotificationType | None:
         if "last_notification_type" in AppDataService.data_dict:
