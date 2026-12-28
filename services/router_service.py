@@ -99,8 +99,8 @@ class RouterService:
                 return
 
             outbox_threshold = config.get("outbox_threshold", 30)
-            days = config.get("retention_days", 7)
-            if type(outbox_threshold) is not int or outbox_threshold < 0 or type(days) is not int or days < 1:
+            retention_days = config.get("retention_days", 7)
+            if type(outbox_threshold) is not int or outbox_threshold < 0 or type(retention_days) is not int or retention_days < 1:
                 logger.warning("Skipping SMS cleanup: invalid outbox_threshold or retention_days value!")
                 return
 
@@ -115,7 +115,7 @@ class RouterService:
                 return
 
             recipients = {r["phone_number"] for r in ConfigProvider.get_router_config_option("recipients")}
-            cutoff = datetime.now() - timedelta(days=days)
+            cutoff = datetime.now() - timedelta(days=retention_days)
             # collect IDs first - deleting while paging would shift later pages
             delete_candidates = set()
 
