@@ -24,7 +24,7 @@ class SmsStatus(StrEnum):
 
 
 class RouterService:
-    STATUS_TIMEOUT = 30
+    STATUS_TIMEOUT = 15
     HTTP_TIMEOUT = 10
     POLL_INTERVAL = 1
 
@@ -98,7 +98,7 @@ class RouterService:
             if config.get("enabled", True) is not True:
                 return
 
-            outbox_threshold = config.get("outbox_threshold", 50)
+            outbox_threshold = config.get("outbox_threshold", 30)
             days = config.get("retention_days", 7)
             if type(outbox_threshold) is not int or outbox_threshold < 0 or type(days) is not int or days < 1:
                 logger.warning("Skipping SMS cleanup: invalid outbox_threshold or retention_days value!")
