@@ -12,18 +12,12 @@ from services.db_service import DBService
 from services.email_service import EmailService
 from services.notification_service import NotificationService
 from utils import date_utils
-from utils.config_provider import ConfigProvider
 from utils.logger import logger
 
 
 class Controller:
     data_service = AppDataService()
     db_service = DBService()
-
-    full_fuel_level = 100
-    low_fuel_level = ConfigProvider.get_brager_config_option("low_fuel_level")
-    critical_fuel_level = ConfigProvider.get_brager_config_option("critical_fuel_level")
-    recipients_list = ConfigProvider.get_router_config_option("recipients")
     email = base64.b64decode(credentials.brager_email).decode("utf-8")
     password = base64.b64decode(credentials.brager_password).decode("utf-8")
 
@@ -39,12 +33,9 @@ class Controller:
 
             notification_data = NotificationData(
                 fuel_level=device_data.fuel.fuel_level,
-                boiler_status=device_data.boiler.boiler_status,
-                boiler_temperature=device_data.boiler.boiler_temperature
+                feeder_efficiency=device_data.fuel.feeder_efficiency
             )
-            logger.info(f"Current fuel level: {notification_data.fuel_level}%. "
-                        f"Boiler temperature: {notification_data.boiler_temperature}°C. "
-                        f"Boiler status: {notification_data.boiler_status}.")
+            logger.info(f"Current fuel level: {notification_data.fuel_level}%. ")
             self.data_service.set_last_read_date(date_utils.get_current_datetime())
             self.data_service.set_last_fuel_level(notification_data.fuel_level)
             self.data_service.save_data_file()
