@@ -1,10 +1,12 @@
 import os
 from pathlib import Path
 from typing import Any
+
 import yaml
 
 PROJECT_ROOT_DIR = os.path.abspath(Path(__file__).parent.parent)
 APP_VERSION = "v.2.3"
+
 
 class ConfigProvider:
     config: dict
