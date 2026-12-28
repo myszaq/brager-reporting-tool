@@ -7,9 +7,6 @@ PyYAML>=6.0.3,<7.0
 # Testing
 pytest>=9.0.2,<10.0
 
-# Linux / Raspberry Pi only
-sbvirtualdisplay==1.4.0; sys_platform == "linux"
-
 # API handling
 requests
 typing-extensions

@@ -1,5 +1,6 @@
 import base64
 import time
+from collections.abc import Iterable
 from datetime import datetime, timedelta
 from enum import StrEnum
 from typing import Generator
@@ -13,6 +14,7 @@ from huawei_lte_api.exceptions import ResponseErrorException
 
 import credentials
 from utils.config_provider import ConfigProvider
+from utils.date_utils import SQL_DATETIME_FORMAT
 from utils.logger import logger
 
 
@@ -107,36 +109,21 @@ class RouterService:
             counts = sms.sms_count()
             outbox_count = int(counts["LocalOutbox"])
             drafts_count = int(counts["LocalDraft"])
-            boxes = [(BoxTypeEnum.LOCAL_DRAFT, drafts_count)]
-
-            if outbox_count > outbox_threshold:
-                boxes.append((BoxTypeEnum.LOCAL_SENT, outbox_count))
-            elif not drafts_count:
+            if not (drafts_count or outbox_count):
                 return
 
-            recipients = {r["phone_number"] for r in ConfigProvider.get_router_config_option("recipients")}
-            cutoff = datetime.now() - timedelta(days=retention_days)
-            # collect IDs first - deleting while paging would shift later pages
+            # collect all IDs before deleting anything, so pagination stays stable
             delete_candidates = set()
+            for entry in self._list_sms(sms, BoxTypeEnum.LOCAL_DRAFT, drafts_count):
+                index = str(entry.get("Index", ""))
+                if index.isdecimal() and int(index) > 0:
+                    delete_candidates.add(int(index))
 
-            for box, size in boxes:
-                for entry in self._list_sms(sms, box, size):
-                    if box == BoxTypeEnum.LOCAL_SENT:
-                        phone_number = entry.get("Phone", "")
-                        if not phone_number or phone_number not in recipients:
-                            continue
-
-                        try:
-                            sent = datetime.strptime(entry["Date"], "%Y-%m-%d %H:%M:%S")
-                        except (KeyError, TypeError, ValueError):
-                            logger.warning("Skipping sent SMS with missing or invalid date")
-                            continue
-
-                        if sent >= cutoff:
-                            continue
-                    index = str(entry.get("Index", ""))
-                    if index.isdecimal() and int(index) > 0:
-                        delete_candidates.add(int(index))
+            if outbox_count:
+                recipients = {r["phone_number"] for r in ConfigProvider.get_router_config_option("recipients")}
+                cutoff = datetime.now() - timedelta(days=retention_days)
+                sent_items = self._list_sms(sms, BoxTypeEnum.LOCAL_SENT, outbox_count)
+                delete_candidates.update(self._sent_ids_to_delete(sent_items, recipients, cutoff, outbox_threshold))
 
             started = time.monotonic()
             for index in sorted(delete_candidates):
@@ -150,6 +137,28 @@ class RouterService:
         except Exception as exc:
             logger.warning("SMS cleanup stopped after %d deletions (%s, code %s)",
                            deleted_count, type(exc).__name__, getattr(exc, "code", None))
+
+    @staticmethod
+    def _sent_ids_to_delete(entries: Iterable[dict], recipients: set[str], cutoff: datetime, limit: int) -> set[int]:
+        """Rank the whole outbox, but only delete messages to configured recipients."""
+        dated = []
+        for entry in entries:
+            index = str(entry.get("Index", ""))
+            if not index.isdecimal() or int(index) <= 0:
+                continue
+            try:
+                sent = datetime.strptime(entry["Date"], SQL_DATETIME_FORMAT)
+            except (KeyError, TypeError, ValueError):
+                logger.warning("Skipping sent SMS with missing or invalid date")
+                continue
+            dated.append((sent, int(index), entry.get("Phone")))
+
+        # Newest first across all pages. Break ties deterministically by index.
+        dated.sort(key=lambda item: (item[0], item[1]), reverse=True)
+        return {
+            index for position, (sent, index, phone) in enumerate(dated)
+            if phone and phone in recipients and (sent < cutoff or position >= limit)
+        }
 
     @staticmethod
     def _list_sms(sms: Sms, box: BoxTypeEnum, size: int) -> Generator[dict, None, None]:

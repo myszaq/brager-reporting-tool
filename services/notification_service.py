@@ -14,14 +14,14 @@ CRITICAL_FUEL_MESSAGE_TPL = ("Witaj {0}! Zostało tylko {1}% paliwa w zasobniku!
 REFILL_FUEL_MESSAGE_TPL = ("Witaj {0}! Poziom pelletu został właśnie uzupełniony do 100%. Nic nie musisz robić :)\n"
                            "BragerReportingTool {1}")
 FEEDER_EFFICIENCY_MESSAGE_TPL = ("Witaj {0}! Wykryto przekroczenie wydajności podajnika z max {1:.1f} kg/h do {2:.1f} kg/h!\n"
-                                 "BragerReportingTool {1}")
+                                 "BragerReportingTool {3}")
 
 
 class NotificationService:
     FULL_FUEL_LEVEL = 100
     low_fuel_level: int = ConfigProvider.get_notification_config_option("low_fuel_level")
     critical_fuel_level: int = ConfigProvider.get_notification_config_option("critical_fuel_level")
-    recipients_list: dict = ConfigProvider.get_router_config_option("recipients")
+    recipients_list: list[dict[str, str]] = ConfigProvider.get_router_config_option("recipients")
     # time intervals expressed in minutes
     low_fuel_notification_interval: int = ConfigProvider.get_notification_config_option("low_fuel_notification_interval")
     critical_fuel_notification_interval: int = ConfigProvider.get_notification_config_option("critical_fuel_notification_interval")
